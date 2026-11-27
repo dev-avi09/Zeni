@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zeni_primary">#2E7D5B</color>
+    <color name="zeni_background">#FFFFFF</color>
+    <color name="zeni_launcher_background">#2E7D5B</color>
+</resources>

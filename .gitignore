@@ -1,0 +1,35 @@
+# Local Gradle / IDE state
+.gradle/
+.kotlin/
+.idea/
+*.iml
+.externalNativeBuild/
+.cxx/
+
+# Local SDK paths and machine-specific configuration
+local.properties
+
+# Build outputs and generated artifacts
+build/
+app/build/
+*.apk
+*.aab
+captures/
+
+# Signing material and credentials (keep outside source control)
+*.jks
+*.keystore
+*.p12
+*.pepk
+signing.properties
+keystore.properties
+gradle-signing.properties
+.env
+.env.*
+
+# Temporary / diagnostic files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

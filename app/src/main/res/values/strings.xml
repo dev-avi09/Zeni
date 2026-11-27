@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zeni</string>
+    <string name="welcome_message">Welcome to Zeni, your simple money companion.</string>
+
+    <!-- Navigation -->
+    <string name="home">Home</string>
+    <string name="history">History</string>
+    <string name="add_transaction">Add Transaction</string>
+    <string name="add_short">Add</string>
+    <string name="budgets">Budgets</string>
+    <string name="reports">Reports</string>
+    <string name="navigate_back">Navigate back</string>
+
+    <!-- Shared -->
+    <string name="income">Income</string>
+    <string name="expense">Expense</string>
+    <string name="all">All</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="save_transaction">Save Transaction</string>
+    <string name="saving">Saving…</string>
+    <string name="delete_transaction">Delete transaction</string>
+    <string name="uncategorised">Uncategorised</string>
+    <string name="delete_dialog_title">Delete transaction?</string>
+    <string name="delete_dialog_message">This transaction will be permanently removed. This cannot be undone.</string>
+    <string name="transaction_saved">Transaction saved</string>
+    <string name="transaction_updated">Transaction updated</string>
+    <string name="transaction_deleted">Transaction deleted</string>
+    <string name="save">Save</string>
+    <string name="clear">Clear</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">Dashboard</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="available_balance">Available balance</string>
+    <string name="balance_transactions_only">Based on recorded transactions only — no opening balance set.</string>
+    <string name="balance_with_opening">Includes opening balance of %1$s.</string>
+    <string name="balance_all_time">All-time balance — changing the month does not change this figure.</string>
+    <string name="monthly_income">Monthly income</string>
+    <string name="monthly_expenses">Monthly expenses</string>
+    <string name="net_savings">Net savings</string>
+    <string name="spending_by_category">Spending by category</string>
+    <string name="no_expenses_this_month">No expenses recorded for this month.</string>
+    <string name="percentage_of_expenses">%1$s of monthly expenses</string>
+    <string name="recent_transactions">Recent transactions</string>
+    <string name="view_all">View all</string>
+    <string name="view_all_transactions">View all transactions</string>
+    <string name="no_spending_title">No spending yet</string>
+    <string name="add_expense">Add expense</string>
+    <string name="add_income">Add income</string>
+    <string name="opening_balance">Opening balance</string>
+    <string name="opening_balance_description">Your starting balance before any recorded transactions. It is not counted as income.</string>
+    <string name="opening_balance_field">Opening balance (INR)</string>
+    <string name="invalid_opening_balance">Enter a valid opening balance (zero or more).</string>
+
+    <!-- Add / edit form -->
+    <string name="add_transaction_title">Add Transaction</string>
+    <string name="edit_transaction_title">Edit Transaction</string>
+    <string name="edit_transaction">Edit transaction</string>
+    <string name="form_needs_attention">Please correct the highlighted fields.</string>
+    <string name="transaction_type">Transaction type</string>
+    <string name="amount_label">Amount (INR)</string>
+    <string name="category_label">Category</string>
+    <string name="select_category">Select a category</string>
+    <string name="no_categories_available">No categories available</string>
+    <string name="payment_method">Payment method</string>
+    <string name="date_label">Date: %1$s</string>
+    <string name="description_label">Description (optional)</string>
+
+    <!-- History -->
+    <string name="transactions_title">Transactions</string>
+    <string name="search_transactions">Search transactions</string>
+    <string name="clear_search">Clear search</string>
+    <string name="filter_by_category">Category</string>
+    <string name="all_categories">All categories</string>
+    <string name="filter_by_date">Date range</string>
+    <string name="date_range">%1$s – %2$s</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="day_summary">In %1$s · Out %2$s</string>
+    <string name="no_transactions_title">No transactions yet</string>
+    <string name="no_transactions_message">Add your first income or expense to start tracking your money.</string>
+    <string name="no_results_title">No matching transactions</string>
+    <string name="no_results_message">Try changing the search or filters.</string>
+
+    <!-- Budgets -->
+    <string name="budgets_title">Budgets</string>
+    <string name="add_budget">Add budget</string>
+    <string name="edit_budget">Edit budget</string>
+    <string name="monthly_budget_amount">Monthly amount (INR)</string>
+    <string name="total_monthly_budget">Total monthly budget</string>
+    <string name="budgeted_spending">Spent against budgets</string>
+    <string name="remaining_budget">Remaining budget</string>
+    <string name="category_budgets">Category budgets</string>
+    <string name="budget_utilization">%1$s used</string>
+    <string name="no_budgets_title">No budgets yet</string>
+    <string name="no_budgets_message">Add a monthly budget for an expense category to track spending.</string>
+    <string name="budget_normal">On track</string>
+    <string name="budget_warning">Near limit</string>
+    <string name="budget_exceeded">Over budget</string>
+    <string name="budget_spent_of">%1$s of %2$s spent</string>
+    <string name="budget_remaining">%1$s left</string>
+    <string name="budget_over_by">%1$s over budget</string>
+    <string name="budget_archived">Archived</string>
+    <string name="budget_not_applicable">—</string>
+    <string name="delete_budget_title">Delete budget?</string>
+    <string name="delete_budget_message">This budget will be removed for the selected month.</string>
+    <string name="delete_budget">Delete budget</string>
+    <string name="budget_saved">Budget saved</string>
+    <string name="budget_updated">Budget updated</string>
+    <string name="budget_deleted">Budget deleted</string>
+
+    <!-- Reports -->
+    <string name="reports_title">Reports</string>
+    <string name="report_tab_weekly">Weekly</string>
+    <string name="report_tab_monthly">Monthly</string>
+    <string name="report_tab_trends">Trends</string>
+    <string name="previous_week">Previous week</string>
+    <string name="next_week">Next week</string>
+    <string name="week_of">Week of %1$s</string>
+    <string name="weekly_income">Weekly income</string>
+    <string name="weekly_expenses">Weekly expenses</string>
+    <string name="daily_expenses">Daily expenses</string>
+    <string name="highest_spending_day">Highest spending day</string>
+    <string name="no_spending_this_week">No expenses recorded this week.</string>
+    <string name="savings_rate">Savings rate</string>
+    <string name="savings_rate_value">%1$s of income</string>
+    <string name="savings_rate_unavailable">Savings rate unavailable — no income this month.</string>
+    <string name="highest_spending_category">Highest spending category</string>
+    <string name="budget_vs_actual">Budget vs actual</string>
+    <string name="budgeted_spending_total">Budgeted spending</string>
+    <string name="actual_spending">Actual spending</string>
+    <string name="previous_month_comparison">Compared with previous month</string>
+    <string name="comparison_income">Income: %1$s</string>
+    <string name="comparison_expenses">Expenses: %1$s</string>
+    <string name="comparison_net_savings">Net savings: %1$s</string>
+    <string name="comparison_expense_change">Expense change: %1$s</string>
+    <string name="no_previous_month_data">No previous month data.</string>
+    <string name="historical_trends">Historical trends</string>
+    <string name="trend_period">Six months ending %1$s</string>
+    <string name="trend_income">Income</string>
+    <string name="trend_expenses">Expenses</string>
+    <string name="trend_net_savings">Net savings</string>
+    <string name="category_comparison">Category comparison</string>
+    <string name="report_total">Total</string>
+    <string name="report_category_distribution">Category distribution</string>
+    <string name="chart_no_data">No data for this period</string>
+    <string name="chart_summary">Chart data: %1$s</string>
+    <string name="no_report_data">No transactions in the selected period.</string>
+    <string name="opening_balance_excluded">Opening balance is excluded from all reports.</string>
+    <string name="report_percentage">%1$s of spending</string>
+
+    <!-- Settings / data management -->
+    <string name="settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="data_management">Data Management</string>
+    <string name="export_backup">Export backup</string>
+    <string name="export_backup_description">Choose a local location to save a JSON backup of your financial data.</string>
+    <string name="restore_backup">Restore backup</string>
+    <string name="restore_backup_description">Choose a Zeni backup file and review it before replacing current data.</string>
+    <string name="backup_information">Backup information</string>
+    <string name="backup_format_version">Format version %1$d</string>
+    <string name="backup_contents">Included data</string>
+    <string name="backup_contents_value">Transactions, categories, budgets, opening balance and user preferences</string>
+    <string name="last_export">Last export</string>
+    <string name="no_export_yet">No backup has been exported on this device yet.</string>
+    <string name="exported_on">Exported %1$s</string>
+    <string name="exported_file">File: %1$s</string>
+    <string name="exporting">Exporting backup…</string>
+    <string name="reviewing_backup">Checking backup…</string>
+    <string name="restoring">Restoring backup…</string>
+    <string name="restore_confirm_title">Restore this backup?</string>
+    <string name="restore_confirm_message">Restoring will replace all current transactions, categories, budgets and your opening balance. This cannot be undone.</string>
+    <string name="restore_confirm_summary">Format version %1$d · %2$d categories · %3$d budgets · %4$d transactions</string>
+    <string name="restore_confirm_date">Exported %1$s</string>
+    <string name="restore">Restore</string>
+</resources>
