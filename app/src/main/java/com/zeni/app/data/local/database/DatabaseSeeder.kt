@@ -12,12 +12,12 @@ import com.zeni.app.domain.model.TransactionType
 object DatabaseSeeder {
 
     private val DEFAULT_CATEGORIES: List<Triple<String, String, TransactionType>> = listOf(
+        Triple("Pocket Money", "piggy", TransactionType.INCOME),
         Triple("Salary", "wallet", TransactionType.INCOME),
+        Triple("Gift", "gift", TransactionType.INCOME),
         Triple("Freelance", "laptop", TransactionType.INCOME),
-        Triple("Business", "briefcase", TransactionType.INCOME),
-        Triple("Investments", "chart", TransactionType.INCOME),
-        Triple("Gifts", "gift", TransactionType.INCOME),
-        Triple("Other Income", "plus", TransactionType.INCOME),
+        Triple("Investment", "chart", TransactionType.INCOME),
+        Triple("Other", "plus", TransactionType.INCOME),
         Triple("Food & Dining", "restaurant", TransactionType.EXPENSE),
         Triple("Groceries", "cart", TransactionType.EXPENSE),
         Triple("Transport", "bus", TransactionType.EXPENSE),

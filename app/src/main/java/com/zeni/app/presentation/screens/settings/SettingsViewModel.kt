@@ -1,10 +1,14 @@
 package com.zeni.app.presentation.screens.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zeni.app.backup.BackupManager
 import com.zeni.app.backup.RestoreManager
 import com.zeni.app.backup.RestorePreview
+import com.zeni.app.data.profile.ProfileImageStorage
+import com.zeni.app.domain.model.ProfileAvatarPreset
+import com.zeni.app.domain.model.ThemeMode
 import com.zeni.app.domain.repository.LastExportInfo
 import com.zeni.app.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,12 +24,17 @@ data class SettingsUiState(
     val confirmationVisible: Boolean = false,
     val message: String? = null,
     val error: String? = null,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val displayName: String = "",
+    val avatarPath: String? = null,
+    val avatarPreset: ProfileAvatarPreset? = null,
 )
 
 class SettingsViewModel(
     private val backupManager: BackupManager,
     private val restoreManager: RestoreManager,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val imageStorage: ProfileImageStorage? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -36,6 +45,135 @@ class SettingsViewModel(
         viewModelScope.launch {
             userPreferencesRepository.lastExportInfo.collect { info ->
                 _uiState.update { it.copy(lastExportInfo = info) }
+            }
+        }
+        viewModelScope.launch {
+            userPreferencesRepository.themeMode.collect { mode ->
+                _uiState.update { it.copy(themeMode = mode) }
+            }
+        }
+        viewModelScope.launch {
+            userPreferencesRepository.displayName.collect { name ->
+                _uiState.update { it.copy(displayName = name.orEmpty()) }
+            }
+        }
+        viewModelScope.launch {
+            userPreferencesRepository.avatarPath.collect { path ->
+                _uiState.update { it.copy(avatarPath = path) }
+            }
+        }
+        viewModelScope.launch {
+            userPreferencesRepository.avatarPreset.collect { preset ->
+                _uiState.update { it.copy(avatarPreset = preset) }
+            }
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        _uiState.update { it.copy(themeMode = mode, error = null) }
+        viewModelScope.launch {
+            try {
+                userPreferencesRepository.setThemeMode(mode)
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(error = messageFor(error, "Unable to save your appearance preference."))
+                }
+            }
+        }
+    }
+
+    fun onDisplayNameChanged(value: String) {
+        _uiState.update { it.copy(displayName = value, message = null, error = null) }
+    }
+
+    fun saveDisplayName() {
+        val name = _uiState.value.displayName.trim()
+        viewModelScope.launch {
+            try {
+                userPreferencesRepository.setDisplayName(name.ifEmpty { null })
+                _uiState.update {
+                    it.copy(
+                        displayName = name,
+                        message = if (name.isEmpty()) "Name cleared." else "Name saved.",
+                        error = null,
+                    )
+                }
+            } catch (error: Exception) {
+                _uiState.update { it.copy(error = messageFor(error, "Unable to save your name.")) }
+            }
+        }
+    }
+
+    fun changePicture(uri: Uri) {
+        val storage = imageStorage
+        if (storage == null) {
+            _uiState.update { it.copy(error = "Profile pictures are unavailable on this device.") }
+            return
+        }
+        val previousPath = _uiState.value.avatarPath
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, error = null, message = null) }
+            try {
+                val path = storage.save(uri)
+                if (path == null) {
+                    _uiState.update {
+                        it.copy(error = "That image could not be opened. Please try another.")
+                    }
+                    return@launch
+                }
+                userPreferencesRepository.setAvatarPath(path)
+                userPreferencesRepository.setAvatarPreset(null)
+                if (previousPath != null && previousPath != path) storage.remove(previousPath)
+                _uiState.update {
+                    it.copy(avatarPath = path, avatarPreset = null, message = "Profile picture updated.")
+                }
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(error = messageFor(error, "Unable to update your profile picture."))
+                }
+            } finally {
+                _uiState.update { it.copy(isBusy = false) }
+            }
+        }
+    }
+
+    fun selectAvatarPreset(preset: ProfileAvatarPreset) {
+        val previousPath = _uiState.value.avatarPath
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, error = null, message = null) }
+            try {
+                userPreferencesRepository.setAvatarPreset(preset)
+                userPreferencesRepository.setAvatarPath(null)
+                if (previousPath != null) imageStorage?.remove(previousPath)
+                _uiState.update {
+                    it.copy(avatarPath = null, avatarPreset = preset, message = "Avatar updated.")
+                }
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(error = messageFor(error, "Unable to update your avatar."))
+                }
+            } finally {
+                _uiState.update { it.copy(isBusy = false) }
+            }
+        }
+    }
+
+    fun removePicture() {
+        val storage = imageStorage
+        val previousPath = _uiState.value.avatarPath
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, error = null, message = null) }
+            try {
+                userPreferencesRepository.setAvatarPath(null)
+                userPreferencesRepository.setAvatarPreset(null)
+                if (previousPath != null) storage?.remove(previousPath)
+                _uiState.update { it.copy(avatarPath = null, avatarPreset = null, message = "Profile picture removed.") }
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(error = messageFor(error, "Unable to remove your profile picture."))
+                }
+            } finally {
+                _uiState.update { it.copy(isBusy = false) }
             }
         }
     }

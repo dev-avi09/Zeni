@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.zeni.app.data.local.converter.Converters
 import com.zeni.app.data.local.dao.BudgetDao
@@ -20,7 +21,7 @@ import com.zeni.app.data.local.entity.TransactionEntity
         CategoryEntity::class,
         BudgetEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -31,7 +32,7 @@ abstract class ZeniDatabase : RoomDatabase() {
     abstract fun budgetDao(): BudgetDao
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         private const val DATABASE_NAME = "zeni.db"
 
         @Volatile
@@ -44,6 +45,40 @@ abstract class ZeniDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds Pocket Money and aligns the default income labels with the income-source
+         * picker. Category IDs are never changed, so historical transactions keep their
+         * classification and restored backups remain usable.
+         */
+        internal val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                renameDefaultIncomeCategory(db, from = "Gifts", to = "Gift")
+                renameDefaultIncomeCategory(db, from = "Investments", to = "Investment")
+                renameDefaultIncomeCategory(db, from = "Other Income", to = "Other")
+                DatabaseSeeder.seed(db)
+            }
+        }
+
+        private fun renameDefaultIncomeCategory(
+            db: SupportSQLiteDatabase,
+            from: String,
+            to: String,
+        ) {
+            db.execSQL(
+                """
+                UPDATE categories
+                SET name = '$to'
+                WHERE name = '$from'
+                  AND type = 'INCOME'
+                  AND isDefault = 1
+                  AND NOT EXISTS (
+                      SELECT 1 FROM categories AS existing
+                      WHERE existing.name = '$to' AND existing.type = 'INCOME'
+                  )
+                """.trimIndent(),
+            )
+        }
+
         fun getInstance(context: Context): ZeniDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -52,6 +87,7 @@ abstract class ZeniDatabase : RoomDatabase() {
                     DATABASE_NAME,
                 )
                     .addCallback(SEED_CALLBACK)
+                    .addMigrations(MIGRATION_1_2)
                     // No fallbackToDestructiveMigration: future versions must migrate.
                     .build()
                     .also { INSTANCE = it }

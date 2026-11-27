@@ -9,6 +9,8 @@ import com.zeni.app.backup.RestoreManager
 import com.zeni.app.backup.RoomRestorationDestination
 import com.zeni.app.data.local.database.ZeniDatabase
 import com.zeni.app.data.preferences.DataStoreUserPreferencesRepository
+import com.zeni.app.data.profile.AndroidProfileImageStorage
+import com.zeni.app.data.profile.ProfileImageStorage
 import com.zeni.app.data.repository.BudgetRepositoryImpl
 import com.zeni.app.data.repository.CategoryRepositoryImpl
 import com.zeni.app.data.repository.TransactionRepositoryImpl
@@ -41,6 +43,10 @@ class AppContainer(private val context: Context) {
 
     val userPreferencesRepository: UserPreferencesRepository by lazy {
         DataStoreUserPreferencesRepository(context.applicationContext)
+    }
+
+    val profileImageStorage: ProfileImageStorage by lazy {
+        AndroidProfileImageStorage(context.applicationContext)
     }
 
     val backupFileStorage: BackupFileStorage by lazy {

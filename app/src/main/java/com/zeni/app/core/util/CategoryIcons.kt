@@ -4,6 +4,7 @@ package com.zeni.app.core.util
 object CategoryIcons {
     private val glyphs = mapOf(
         "wallet" to "💰",
+        "piggy" to "🐷",
         "laptop" to "💻",
         "briefcase" to "💼",
         "chart" to "📈",

@@ -2,8 +2,11 @@ package com.zeni.app.presentation.screens.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.ui.graphics.ImageBitmap
 import com.zeni.app.core.util.Formatters
+import com.zeni.app.data.profile.ProfileImageStorage
 import com.zeni.app.domain.model.Category
+import com.zeni.app.domain.model.ProfileAvatarPreset
 import com.zeni.app.domain.model.Transaction
 import com.zeni.app.domain.repository.CategoryRepository
 import com.zeni.app.domain.repository.TransactionRepository
@@ -33,6 +36,9 @@ data class DashboardUiState(
     val categorySpending: List<CategorySpending> = emptyList(),
     val recentTransactions: List<Transaction> = emptyList(),
     val categories: List<Category> = emptyList(),
+    val displayName: String? = null,
+    val avatarBitmap: ImageBitmap? = null,
+    val avatarPreset: ProfileAvatarPreset? = null,
     val error: String? = null,
 )
 
@@ -40,13 +46,27 @@ class DashboardViewModel(
     private val transactionRepository: TransactionRepository,
     private val categoryRepository: CategoryRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val imageStorage: ProfileImageStorage? = null,
 ) : ViewModel() {
 
     private val _selectedMonth = MutableStateFlow(YearMonth.now())
     private val _error = MutableStateFlow<String?>(null)
     private val _isSavingOpeningBalance = MutableStateFlow(false)
+    private val _avatarBitmap = MutableStateFlow<ImageBitmap?>(null)
 
-    val uiState: StateFlow<DashboardUiState> = combine(
+    private data class FinanceData(
+        val transactions: List<Transaction>,
+        val categories: List<Category>,
+        val openingBalancePaise: Long?,
+    )
+
+    private data class ProfileData(
+        val displayName: String?,
+        val avatarBitmap: ImageBitmap?,
+        val avatarPreset: ProfileAvatarPreset?,
+    )
+
+    private val financeData = combine(
         transactionRepository.observeTransactions().catch { throwable ->
             _error.value = "Unable to load transactions: ${throwable.message ?: "unknown error"}"
             emit(emptyList())
@@ -59,15 +79,30 @@ class DashboardViewModel(
             _error.value = "Unable to load settings: ${throwable.message ?: "unknown error"}"
             emit(null)
         },
+    ) { transactions, categories, openingBalancePaise ->
+        FinanceData(transactions, categories, openingBalancePaise)
+    }
+
+    private val profileData = combine(
+        userPreferencesRepository.displayName.catch { emit(null) },
+        _avatarBitmap,
+        userPreferencesRepository.avatarPreset.catch { emit(null) },
+    ) { displayName, avatarBitmap, avatarPreset ->
+        ProfileData(displayName, avatarBitmap, avatarPreset)
+    }
+
+    val uiState: StateFlow<DashboardUiState> = combine(
+        financeData,
+        profileData,
         _selectedMonth,
         _error,
-    ) { transactions, categories, openingBalancePaise, yearMonth, error ->
+    ) { data, profile, yearMonth, error ->
         val monthly = FinancialCalculations.monthlySummary(
-            transactions = transactions,
+            transactions = data.transactions,
             year = yearMonth.year,
             month = yearMonth.monthValue,
         )
-        val balance = FinancialCalculations.availableBalance(transactions, openingBalancePaise)
+        val balance = FinancialCalculations.availableBalance(data.transactions, data.openingBalancePaise)
 
         DashboardUiState(
             isLoading = false,
@@ -80,13 +115,16 @@ class DashboardViewModel(
             monthlyExpensePaise = monthly.expensePaise,
             netSavingsPaise = monthly.netSavingsPaise,
             categorySpending = FinancialCalculations.categorySpending(
-                transactions = transactions,
-                categories = categories,
+                transactions = data.transactions,
+                categories = data.categories,
                 year = yearMonth.year,
                 month = yearMonth.monthValue,
             ),
-            recentTransactions = FinancialCalculations.recentTransactions(transactions),
-            categories = categories,
+            recentTransactions = FinancialCalculations.recentTransactions(data.transactions),
+            categories = data.categories,
+            displayName = profile.displayName,
+            avatarBitmap = profile.avatarBitmap,
+            avatarPreset = profile.avatarPreset,
             error = error,
         )
     }.stateIn(
@@ -94,6 +132,14 @@ class DashboardViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = DashboardUiState(),
     )
+
+    init {
+        viewModelScope.launch {
+            userPreferencesRepository.avatarPath.catch { emit(null) }.collect { path ->
+                _avatarBitmap.value = imageStorage?.load(path)
+            }
+        }
+    }
 
     fun selectPreviousMonth() = _selectedMonth.update { it.minusMonths(1) }
 

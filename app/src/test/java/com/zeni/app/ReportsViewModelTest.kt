@@ -31,6 +31,7 @@ class ReportsViewModelTest {
     private val currentWeekStart = FinancialReports.startOfWeek(LocalDate.now())
     private val currentMonth = YearMonth.now()
     private val incomeCategory = Category(1L, "Salary", "wallet", TransactionType.INCOME)
+    private val pocketMoneyCategory = Category(4L, "Pocket Money", "piggy", TransactionType.INCOME)
     private val expenseCategory = Category(2L, "Groceries", "cart", TransactionType.EXPENSE)
 
     private fun millis(date: LocalDate): Long =
@@ -63,7 +64,9 @@ class ReportsViewModelTest {
 
     private fun fixture(): Fixture {
         val transactions = FakeTransactionRepository()
-        val categories = FakeCategoryRepository().apply { seed(incomeCategory, expenseCategory) }
+        val categories = FakeCategoryRepository().apply {
+            seed(incomeCategory, pocketMoneyCategory, expenseCategory)
+        }
         val budgets = FakeBudgetRepository()
         val preferences = FakeUserPreferencesRepository()
         return Fixture(
@@ -180,6 +183,32 @@ class ReportsViewModelTest {
         assertEquals(7_500L, after.weeklyReport?.expensePaise)
         assertEquals(7_500L, after.monthlyReport?.expensePaise)
         assertEquals(7_500L, after.historicalReport?.totalExpensePaise)
+    }
+
+    @Test
+    fun incomeSourceFilterAppliesToEveryReport() = runTest {
+        val fixture = fixture()
+        fixture.transactions.seed(
+            tx(1L, 500_000L, TransactionType.INCOME, currentWeekStart, incomeCategory.id),
+            tx(2L, 200_000L, TransactionType.INCOME, currentWeekStart, pocketMoneyCategory.id),
+            tx(3L, 30_000L, TransactionType.EXPENSE, currentWeekStart, expenseCategory.id),
+        )
+
+        fixture.viewModel.selectTab(ReportTab.MONTHLY)
+        fixture.viewModel.selectIncomeCategory(pocketMoneyCategory.id)
+        val state = stateOf(fixture.viewModel)
+
+        assertEquals(pocketMoneyCategory.id, state.selectedIncomeCategoryId)
+        assertEquals(listOf(pocketMoneyCategory.id, incomeCategory.id), state.incomeCategories.map { it.id })
+        assertEquals(200_000L, state.monthlyReport?.incomePaise)
+        assertEquals(0L, state.monthlyReport?.expensePaise)
+        assertEquals(0L, state.weeklyReport?.expensePaise)
+        assertEquals(0L, state.historicalReport?.totalExpensePaise)
+
+        fixture.viewModel.selectIncomeCategory(null)
+        val unfiltered = stateOf(fixture.viewModel)
+        assertEquals(700_000L, unfiltered.monthlyReport?.incomePaise)
+        assertEquals(30_000L, unfiltered.monthlyReport?.expensePaise)
     }
 
     @Test

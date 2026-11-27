@@ -17,11 +17,17 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -29,7 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -70,6 +78,7 @@ private val dayLabelFormatter = DateTimeFormatter.ofPattern("EEE")
 private val monthLabelFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
 private val shortMonthFormatter = DateTimeFormatter.ofPattern("MMM")
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportsScreen(
     viewModel: ReportsViewModel,
@@ -77,6 +86,7 @@ fun ReportsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var sourceExpanded by remember { mutableStateOf(false) }
 
     state.error?.let { error ->
         LaunchedEffect(error) {
@@ -112,6 +122,61 @@ fun ReportsScreen(
                         selectedTab = state.selectedTab,
                         onSelectTab = viewModel::selectTab,
                     )
+                }
+                item(key = "source_filter") {
+                    val selectedSource = state.incomeCategories
+                        .firstOrNull { it.id == state.selectedIncomeCategoryId }
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        ExposedDropdownMenuBox(
+                            expanded = sourceExpanded,
+                            onExpandedChange = { sourceExpanded = it },
+                        ) {
+                            OutlinedTextField(
+                                value = selectedSource?.name.orEmpty(),
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text(stringResource(R.string.report_source_filter)) },
+                                placeholder = { Text(stringResource(R.string.filter_all_sources)) },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = sourceExpanded)
+                                },
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth(),
+                            )
+                            ExposedDropdownMenu(
+                                expanded = sourceExpanded,
+                                onDismissRequest = { sourceExpanded = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.filter_all_sources)) },
+                                    onClick = {
+                                        viewModel.selectIncomeCategory(null)
+                                        sourceExpanded = false
+                                    },
+                                )
+                                state.incomeCategories.forEach { category ->
+                                    DropdownMenuItem(
+                                        text = { Text(category.name) },
+                                        onClick = {
+                                            viewModel.selectIncomeCategory(category.id)
+                                            sourceExpanded = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        if (state.selectedIncomeCategoryId != null) {
+                            Text(
+                                text = stringResource(R.string.source_filter_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 item(key = "opening_note") {
                     Text(

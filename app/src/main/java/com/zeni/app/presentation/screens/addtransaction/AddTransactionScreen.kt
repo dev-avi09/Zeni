@@ -1,5 +1,7 @@
 package com.zeni.app.presentation.screens.addtransaction
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -32,7 +35,10 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,8 +59,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -62,9 +71,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zeni.app.R
 import com.zeni.app.core.util.CategoryIcons
 import com.zeni.app.core.util.Formatters
+import com.zeni.app.domain.model.Category
 import com.zeni.app.domain.model.PaymentMethod
 import com.zeni.app.domain.model.TransactionType
 import com.zeni.app.presentation.components.ZeniTopBar
+import com.zeni.app.presentation.theme.primaryInk
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -225,48 +236,57 @@ fun AddTransactionScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                ExposedDropdownMenuBox(
-                    expanded = categoryExpanded,
-                    onExpandedChange = { categoryExpanded = it },
-                ) {
-                    OutlinedTextField(
-                        value = selectedCategory?.name.orEmpty(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.category_label)) },
-                        placeholder = { Text(stringResource(R.string.select_category)) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded)
-                        },
-                        isError = state.errors.category != null,
-                        supportingText = state.errors.category?.let { error -> { FieldError(error) } },
-                        modifier = Modifier
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                            .fillMaxWidth(),
+                if (state.type == TransactionType.INCOME) {
+                    IncomeSourcePicker(
+                        categories = IncomeSources.ordered(state.categories),
+                        selectedCategoryId = state.selectedCategoryId,
+                        onSelect = viewModel::onCategorySelected,
+                        error = state.errors.category,
                     )
-                    ExposedDropdownMenu(
+                } else {
+                    ExposedDropdownMenuBox(
                         expanded = categoryExpanded,
-                        onDismissRequest = { categoryExpanded = false },
+                        onExpandedChange = { categoryExpanded = it },
                     ) {
-                        if (state.categories.isEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.no_categories_available)) },
-                                onClick = { categoryExpanded = false },
-                                enabled = false,
-                            )
-                        }
-                        state.categories.forEach { category ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "${CategoryIcons.glyph(category.icon)}  ${category.name}",
-                                    )
-                                },
-                                onClick = {
-                                    viewModel.onCategorySelected(category.id)
-                                    categoryExpanded = false
-                                },
-                            )
+                        OutlinedTextField(
+                            value = selectedCategory?.name.orEmpty(),
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(stringResource(R.string.category_label)) },
+                            placeholder = { Text(stringResource(R.string.select_category)) },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded)
+                            },
+                            isError = state.errors.category != null,
+                            supportingText = state.errors.category?.let { error -> { FieldError(error) } },
+                            modifier = Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth(),
+                        )
+                        ExposedDropdownMenu(
+                            expanded = categoryExpanded,
+                            onDismissRequest = { categoryExpanded = false },
+                        ) {
+                            if (state.categories.isEmpty()) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.no_categories_available)) },
+                                    onClick = { categoryExpanded = false },
+                                    enabled = false,
+                                )
+                            }
+                            state.categories.forEach { category ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "${CategoryIcons.glyph(category.icon)}  ${category.name}",
+                                        )
+                                    },
+                                    onClick = {
+                                        viewModel.onCategorySelected(category.id)
+                                        categoryExpanded = false
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -411,6 +431,103 @@ private fun TypeFilterChip(
             null
         },
     )
+}
+
+@Composable
+private fun IncomeSourcePicker(
+    categories: List<Category>,
+    selectedCategoryId: Long?,
+    onSelect: (Long) -> Unit,
+    error: String?,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.where_money_from),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        if (categories.isEmpty()) {
+            Text(
+                text = stringResource(R.string.no_categories_available),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            ) {
+                Column(modifier = Modifier.padding(8.dp)) {
+                    categories.forEachIndexed { index, category ->
+                        val info = IncomeSources.infoFor(category)
+                        val label = info?.labelRes?.let { stringResource(it) } ?: category.name
+                        val description = info?.descriptionRes?.let { stringResource(it) }
+                            ?: stringResource(R.string.income_source_other_description)
+                        val selected = selectedCategoryId == category.id
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                )
+                                .clickable { onSelect(category.id) }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = CategoryIcons.glyph(info?.icon ?: category.icon),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
+                            Spacer(modifier = Modifier.size(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                )
+                                Text(
+                                    text = description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (selected) {
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primaryInk,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        if (index < categories.lastIndex) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        error?.let { FieldError(it) }
+    }
 }
 
 @Composable

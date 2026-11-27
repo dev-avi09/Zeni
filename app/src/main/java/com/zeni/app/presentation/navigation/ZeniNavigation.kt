@@ -6,6 +6,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -15,10 +16,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.zeni.app.ZeniApplication
 import com.zeni.app.backup.BackupManager
 import com.zeni.app.backup.RestoreManager
+import com.zeni.app.data.profile.ProfileImageStorage
 import com.zeni.app.di.AppContainer
 import com.zeni.app.domain.model.TransactionType
 import com.zeni.app.domain.repository.BudgetRepository
@@ -31,6 +34,8 @@ import com.zeni.app.presentation.screens.budgets.BudgetsScreen
 import com.zeni.app.presentation.screens.budgets.BudgetsViewModel
 import com.zeni.app.presentation.screens.dashboard.DashboardScreen
 import com.zeni.app.presentation.screens.dashboard.DashboardViewModel
+import com.zeni.app.presentation.screens.profile.ProfileScreen
+import com.zeni.app.presentation.screens.profile.ProfileViewModel
 import com.zeni.app.presentation.screens.reports.ReportsScreen
 import com.zeni.app.presentation.screens.reports.ReportsViewModel
 import com.zeni.app.presentation.screens.settings.SettingsScreen
@@ -45,6 +50,7 @@ private class ZeniViewModelFactory(
     private val budgetRepository: BudgetRepository,
     private val backupManager: BackupManager,
     private val restoreManager: RestoreManager,
+    private val profileImageStorage: ProfileImageStorage,
     private val initialTransactionType: TransactionType = TransactionType.EXPENSE,
 ) : ViewModelProvider.Factory {
 
@@ -65,6 +71,7 @@ private class ZeniViewModelFactory(
                 transactionRepository = transactionRepository,
                 categoryRepository = categoryRepository,
                 userPreferencesRepository = userPreferencesRepository,
+                imageStorage = profileImageStorage,
             ) as T
 
         modelClass.isAssignableFrom(BudgetsViewModel::class.java) ->
@@ -87,11 +94,25 @@ private class ZeniViewModelFactory(
                 backupManager = backupManager,
                 restoreManager = restoreManager,
                 userPreferencesRepository = userPreferencesRepository,
+                imageStorage = profileImageStorage,
+            ) as T
+
+        modelClass.isAssignableFrom(ProfileViewModel::class.java) ->
+            ProfileViewModel(
+                userPreferencesRepository = userPreferencesRepository,
+                imageStorage = profileImageStorage,
             ) as T
 
         else -> throw IllegalArgumentException("Unknown ViewModel: ${modelClass.name}")
     }
 }
+
+private val TOP_LEVEL_ROUTES = setOf(
+    Screen.Home.route,
+    Screen.Transactions.route,
+    Screen.Budgets.route,
+    Screen.Reports.route,
+)
 
 @Composable
 fun ZeniNavigation(
@@ -106,10 +127,13 @@ fun ZeniNavigation(
         budgetRepository = container.budgetRepository,
         backupManager = container.backupManager,
         restoreManager = container.restoreManager,
+        profileImageStorage = container.profileImageStorage,
         initialTransactionType = initialType,
     )
 
     val appSnackbarHostState = remember { SnackbarHostState() }
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val showBottomNavigation = backStackEntry?.destination?.route in TOP_LEVEL_ROUTES
 
     @Composable
     fun addTransactionDestination(initialType: TransactionType) {
@@ -124,7 +148,11 @@ fun ZeniNavigation(
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(appSnackbarHostState) },
-        bottomBar = { ZeniBottomNavigation(navController = navController) },
+        bottomBar = {
+            if (showBottomNavigation) {
+                ZeniBottomNavigation(navController = navController)
+            }
+        },
     ) { innerPadding ->
         NavHost(
             navController = navController,
@@ -151,6 +179,8 @@ fun ZeniNavigation(
                             restoreState = true
                         }
                     },
+                    onOpenProfile = { navController.navigate(Screen.Profile.route) },
+                    onOpenSettings = { navController.navigate(Screen.Settings.route) },
                 )
             }
 
@@ -177,7 +207,23 @@ fun ZeniNavigation(
 
             composable(Screen.Settings.route) {
                 val viewModel: SettingsViewModel = viewModel(factory = factory())
-                SettingsScreen(viewModel = viewModel)
+                SettingsScreen(
+                    viewModel = viewModel,
+                    imageStorage = container.profileImageStorage,
+                    canNavigateBack = true,
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenProfile = { navController.navigate(Screen.Profile.route) },
+                )
+            }
+
+            composable(Screen.Profile.route) {
+                val viewModel: ProfileViewModel = viewModel(factory = factory())
+                ProfileScreen(
+                    viewModel = viewModel,
+                    imageStorage = container.profileImageStorage,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateSettings = { navController.navigate(Screen.Settings.route) },
+                )
             }
 
             composable(Screen.AddTransaction.route) {

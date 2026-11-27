@@ -6,6 +6,7 @@ import com.zeni.app.domain.model.Transaction
 import com.zeni.app.domain.model.TransactionType
 import com.zeni.app.presentation.screens.addtransaction.AddTransactionEvent
 import com.zeni.app.presentation.screens.addtransaction.AddTransactionViewModel
+import com.zeni.app.presentation.screens.addtransaction.IncomeSources
 import com.zeni.app.presentation.screens.addtransaction.TransactionForm
 import com.zeni.app.presentation.screens.addtransaction.validateTransactionInput
 import kotlinx.coroutines.CompletableDeferred
@@ -29,9 +30,17 @@ class AddTransactionViewModelTest {
     private val incomeCategory = Category(id = 1L, name = "Salary", icon = "wallet", type = TransactionType.INCOME)
     private val expenseCategory = Category(id = 2L, name = "Groceries", icon = "cart", type = TransactionType.EXPENSE)
     private val freelanceCategory = Category(id = 3L, name = "Freelance", icon = "laptop", type = TransactionType.INCOME)
+    private val pocketMoneyCategory = Category(
+        id = 4L,
+        name = "Pocket Money",
+        icon = "piggy",
+        type = TransactionType.INCOME,
+    )
 
     private fun categories(): FakeCategoryRepository =
-        FakeCategoryRepository().apply { seed(incomeCategory, expenseCategory, freelanceCategory) }
+        FakeCategoryRepository().apply {
+            seed(incomeCategory, expenseCategory, freelanceCategory, pocketMoneyCategory)
+        }
 
     private suspend fun validIncomeForm(viewModel: AddTransactionViewModel) {
         viewModel.onTypeChanged(TransactionType.INCOME)
@@ -283,5 +292,36 @@ class AddTransactionViewModelTest {
         assertTrue(state.errors.general!!.contains("Categories are unavailable"))
         assertTrue(state.categories.isEmpty())
         assertFalse(state.isSaving)
+    }
+
+    @Test
+    fun pocketMoneyCanBeSelectedAsTheIncomeSource() = runTest {
+        val transactions = FakeTransactionRepository()
+        val viewModel = AddTransactionViewModel(transactions, categories())
+
+        viewModel.onTypeChanged(TransactionType.INCOME)
+        viewModel.onAmountChanged("1,000")
+        viewModel.onCategorySelected(pocketMoneyCategory.id)
+        viewModel.save()
+
+        assertTrue(viewModel.events.first() is AddTransactionEvent.Saved)
+        val saved = transactions.added.single()
+        assertEquals(TransactionType.INCOME, saved.type)
+        assertEquals(pocketMoneyCategory.id, saved.categoryId)
+        assertEquals("Pocket Money", saved.description)
+    }
+
+    @Test
+    fun incomeSourcesKeepPocketMoneyFirstAndPreserveCustomCategories() {
+        val custom = Category(5L, "Allowance", "gift", TransactionType.INCOME)
+        val ordered = IncomeSources.ordered(
+            listOf(custom, incomeCategory, freelanceCategory, pocketMoneyCategory),
+        )
+
+        assertEquals(
+            listOf(pocketMoneyCategory.id, incomeCategory.id, freelanceCategory.id, custom.id),
+            ordered.map { it.id },
+        )
+        assertNotNull(IncomeSources.infoFor(pocketMoneyCategory))
     }
 }

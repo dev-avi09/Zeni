@@ -10,21 +10,29 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.zeni.app.domain.model.ThemeMode
 
 @Composable
 fun ZeniTheme(
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    // Previews can still force a scheme without changing the persisted preference.
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Wallpaper colours made income/expense/status roles unpredictable on Android 12+.
-    // The app keeps following the system light/dark choice, but uses its own palette.
+    // The app keeps its own palette in all three appearance modes.
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val useDarkTheme = when (themeMode) {
+        ThemeMode.DAY -> false
+        ThemeMode.NIGHT -> true
+        ThemeMode.SYSTEM -> darkTheme
+    }
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (useDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
 
-        darkTheme -> DarkColorScheme
+        useDarkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
 

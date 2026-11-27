@@ -3,6 +3,7 @@ package com.zeni.app
 import com.zeni.app.domain.model.Budget
 import com.zeni.app.domain.model.Category
 import com.zeni.app.domain.model.Transaction
+import com.zeni.app.domain.model.ThemeMode
 import com.zeni.app.domain.model.TransactionType
 import com.zeni.app.domain.repository.BudgetRepository
 import com.zeni.app.domain.repository.CategoryRepository
@@ -192,17 +193,32 @@ class FakeUserPreferencesRepository : UserPreferencesRepository {
 
     private val _openingBalancePaise = MutableStateFlow<Long?>(null)
     private val _lastExportInfo = MutableStateFlow<LastExportInfo?>(null)
+    private val _displayName = MutableStateFlow<String?>(null)
+    private val _avatarPath = MutableStateFlow<String?>(null)
+    private val _themeMode = MutableStateFlow(ThemeMode.SYSTEM)
 
     override val openingBalancePaise: Flow<Long?> = _openingBalancePaise
     override val lastExportInfo: Flow<LastExportInfo?> = _lastExportInfo
+    override val displayName: Flow<String?> = _displayName
+    override val avatarPath: Flow<String?> = _avatarPath
+    override val themeMode: Flow<ThemeMode> = _themeMode
 
     val savedValues = mutableListOf<Long?>()
+    val savedDisplayNames = mutableListOf<String?>()
+    val savedAvatarPaths = mutableListOf<String?>()
+    val savedThemeModes = mutableListOf<ThemeMode>()
     var failOnSet = false
     var failNextSet = false
     var failOnSetLastExport = false
 
     fun seed(paise: Long?) {
         _openingBalancePaise.value = paise
+    }
+
+    fun seedProfile(name: String?, avatar: String? = null, mode: ThemeMode = ThemeMode.SYSTEM) {
+        _displayName.value = name
+        _avatarPath.value = avatar
+        _themeMode.value = mode
     }
 
     override suspend fun setOpeningBalance(paise: Long?) {
@@ -218,5 +234,21 @@ class FakeUserPreferencesRepository : UserPreferencesRepository {
     override suspend fun setLastExportInfo(info: LastExportInfo?) {
         if (failOnSetLastExport) throw RuntimeException("Settings are unavailable")
         _lastExportInfo.value = info
+    }
+
+    override suspend fun setDisplayName(name: String?) {
+        val cleaned = name?.trim()?.takeIf { it.isNotEmpty() }
+        savedDisplayNames += cleaned
+        _displayName.value = cleaned
+    }
+
+    override suspend fun setAvatarPath(path: String?) {
+        savedAvatarPaths += path
+        _avatarPath.value = path
+    }
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        savedThemeModes += mode
+        _themeMode.value = mode
     }
 }

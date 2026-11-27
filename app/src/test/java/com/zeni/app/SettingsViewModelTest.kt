@@ -8,6 +8,7 @@ import com.zeni.app.backup.BackupManager
 import com.zeni.app.backup.BackupPreferences
 import com.zeni.app.backup.RestoreManager
 import com.zeni.app.backup.ZeniBackup
+import com.zeni.app.domain.model.ThemeMode
 import com.zeni.app.domain.model.TransactionType
 import com.zeni.app.presentation.screens.settings.SettingsViewModel
 import kotlinx.coroutines.CompletableDeferred
@@ -163,6 +164,34 @@ class SettingsViewModelTest {
         assertFalse(state.confirmationVisible)
         assertFalse(state.isBusy)
         assertTrue(preferences.savedValues.isEmpty())
+    }
+
+    @Test
+    fun appearanceAndNamePreferencesArePersistedLocally() = runTest {
+        preferences.seedProfile(name = "Old Name", mode = ThemeMode.SYSTEM)
+
+        viewModel.setThemeMode(ThemeMode.NIGHT)
+        viewModel.onDisplayNameChanged("  Avi Sharma  ")
+        viewModel.saveDisplayName()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(ThemeMode.NIGHT, state.themeMode)
+        assertEquals("Avi Sharma", state.displayName)
+        assertEquals(listOf(ThemeMode.NIGHT), preferences.savedThemeModes)
+        assertEquals(listOf("Avi Sharma"), preferences.savedDisplayNames)
+    }
+
+    @Test
+    fun clearingDisplayNameRemovesItFromLocalPreferences() = runTest {
+        preferences.seedProfile(name = "Avi Sharma")
+
+        viewModel.onDisplayNameChanged("   ")
+        viewModel.saveDisplayName()
+        advanceUntilIdle()
+
+        assertEquals("", viewModel.uiState.value.displayName)
+        assertEquals(listOf<String?>(null), preferences.savedDisplayNames)
     }
 
     private fun validBackup() = ZeniBackup(

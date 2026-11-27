@@ -44,8 +44,35 @@ val WarningDark = Color(0xFFE8C07D)
 /** Dark lettering on the brand sage button reaches 4.7:1; white does not. */
 val OnSage = Color(0xFF111511)
 
+/** Muted, distinct colours for the four bottom destinations. */
+data class NavigationPalette(
+    val icon: Color,
+    val container: Color,
+)
+
+private val NavHomeLight = NavigationPalette(Color(0xFF557947), Color(0xFFE7EFE1))
+private val NavHomeDark = NavigationPalette(Color(0xFFAFCBA1), Color(0xFF2C3829))
+private val NavHistoryLight = NavigationPalette(Color(0xFF5D7A94), Color(0xFFE5EDF4))
+private val NavHistoryDark = NavigationPalette(Color(0xFFB5CCE1), Color(0xFF293540))
+private val NavBudgetLight = NavigationPalette(Color(0xFF9C741F), Color(0xFFF5EBD6))
+private val NavBudgetDark = NavigationPalette(Color(0xFFE8C07D), Color(0xFF3B3422))
+private val NavReportsLight = NavigationPalette(Color(0xFF7D69A5), Color(0xFFEFEAF7))
+private val NavReportsDark = NavigationPalette(Color(0xFFC9BCE6), Color(0xFF322D42))
+
 @Composable
 private fun ColorScheme.isLightBackground(): Boolean = background.luminance() > 0.5f
+
+val ColorScheme.navHomePalette: NavigationPalette
+    @Composable get() = if (isLightBackground()) NavHomeLight else NavHomeDark
+
+val ColorScheme.navHistoryPalette: NavigationPalette
+    @Composable get() = if (isLightBackground()) NavHistoryLight else NavHistoryDark
+
+val ColorScheme.navBudgetPalette: NavigationPalette
+    @Composable get() = if (isLightBackground()) NavBudgetLight else NavBudgetDark
+
+val ColorScheme.navReportsPalette: NavigationPalette
+    @Composable get() = if (isLightBackground()) NavReportsLight else NavReportsDark
 
 val ColorScheme.income: Color
     @Composable get() = if (isLightBackground()) IncomeLight else IncomeDark

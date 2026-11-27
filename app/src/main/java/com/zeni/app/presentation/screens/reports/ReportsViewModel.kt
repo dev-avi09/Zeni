@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.zeni.app.domain.model.Budget
 import com.zeni.app.domain.model.Category
 import com.zeni.app.domain.model.Transaction
+import com.zeni.app.domain.model.TransactionType
 import com.zeni.app.domain.repository.BudgetRepository
 import com.zeni.app.domain.repository.CategoryRepository
 import com.zeni.app.domain.repository.TransactionRepository
@@ -39,6 +40,9 @@ data class ReportsUiState(
     val weeklyReport: WeeklyReport? = null,
     val monthlyReport: MonthlyReport? = null,
     val historicalReport: HistoricalReport? = null,
+    /** Income-source filter; null includes every transaction. */
+    val selectedIncomeCategoryId: Long? = null,
+    val incomeCategories: List<Category> = emptyList(),
     /** Observed only to show that reports ignore the opening balance. */
     val openingBalancePaise: Long? = null,
     val error: String? = null,
@@ -58,6 +62,7 @@ class ReportsViewModel(
     private val _selectedTab = MutableStateFlow(ReportTab.WEEKLY)
     private val _selectedWeekStart = MutableStateFlow(FinancialReports.startOfWeek(LocalDate.now()))
     private val _selectedMonth = MutableStateFlow(YearMonth.now())
+    private val _selectedIncomeCategoryId = MutableStateFlow<Long?>(null)
     private val _error = MutableStateFlow<String?>(null)
 
     private data class ReportData(
@@ -71,6 +76,7 @@ class ReportsViewModel(
         val tab: ReportTab,
         val weekStart: LocalDate,
         val month: YearMonth,
+        val incomeCategoryId: Long?,
     )
 
     private val reportData = combine(
@@ -98,13 +104,24 @@ class ReportsViewModel(
         _selectedTab,
         _selectedWeekStart,
         _selectedMonth,
-    ) { tab, weekStart, month -> Selection(tab, weekStart, month) }
+        _selectedIncomeCategoryId,
+    ) { tab, weekStart, month, incomeCategoryId ->
+        Selection(tab, weekStart, month, incomeCategoryId)
+    }
 
     val uiState: StateFlow<ReportsUiState> = combine(
         reportData,
         selection,
         _error,
     ) { data, selected, error ->
+        val reportTransactions = selected.incomeCategoryId?.let { categoryId ->
+            data.transactions.filter { it.categoryId == categoryId }
+        } ?: data.transactions
+        val incomeCategories = data.categories
+            .filter { it.type == TransactionType.INCOME &&
+                (!it.isArchived || it.id == selected.incomeCategoryId) }
+            .sortedBy { it.name }
+
         ReportsUiState(
             isLoading = false,
             selectedTab = selected.tab,
@@ -113,21 +130,23 @@ class ReportsViewModel(
             canNavigateNextWeek = selected.weekStart < FinancialReports.startOfWeek(LocalDate.now()),
             canNavigateNextMonth = selected.month < YearMonth.now(),
             weeklyReport = FinancialReports.weeklyReport(
-                transactions = data.transactions,
+                transactions = reportTransactions,
                 categories = data.categories,
                 weekStart = selected.weekStart,
             ),
             monthlyReport = FinancialReports.monthlyReport(
-                transactions = data.transactions,
+                transactions = reportTransactions,
                 categories = data.categories,
                 budgets = data.budgets,
                 month = selected.month,
             ),
             historicalReport = FinancialReports.historicalReport(
-                transactions = data.transactions,
+                transactions = reportTransactions,
                 categories = data.categories,
                 endMonth = selected.month,
             ),
+            selectedIncomeCategoryId = selected.incomeCategoryId,
+            incomeCategories = incomeCategories,
             openingBalancePaise = data.openingBalancePaise,
             error = error,
         )
@@ -139,6 +158,10 @@ class ReportsViewModel(
 
     fun selectTab(tab: ReportTab) {
         _selectedTab.value = tab
+    }
+
+    fun selectIncomeCategory(categoryId: Long?) {
+        _selectedIncomeCategoryId.value = categoryId
     }
 
     fun selectPreviousWeek() = _selectedWeekStart.update { it.minusWeeks(1) }

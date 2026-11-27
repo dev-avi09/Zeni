@@ -1,9 +1,11 @@
 package com.zeni.app
 
 import com.zeni.app.domain.model.Category
+import com.zeni.app.domain.model.ThemeMode
 import com.zeni.app.domain.model.Transaction
 import com.zeni.app.domain.model.TransactionType
 import com.zeni.app.presentation.screens.dashboard.DashboardViewModel
+import com.zeni.app.presentation.screens.dashboard.firstNameOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -248,5 +250,29 @@ class DashboardViewModelTest {
         assertTrue(afterExpenseDelete.categorySpending.isEmpty())
         assertTrue(afterExpenseDelete.recentTransactions.isEmpty())
         assertEquals(0L, afterExpenseDelete.availableBalancePaise)
+    }
+
+    @Test
+    fun greetingUsesFirstWordOfStoredName() {
+        assertEquals("Avi", firstNameOf("Avi Sharma"))
+        assertEquals("Avi", firstNameOf("  Avi   Sharma  "))
+        assertEquals("AVI", firstNameOf("AVI"))
+        assertNull(firstNameOf(null))
+        assertNull(firstNameOf("   "))
+    }
+
+    @Test
+    fun dashboardExposesLocallyStoredDisplayName() = runTest {
+        val preferences = FakeUserPreferencesRepository().apply {
+            seedProfile(name = "Avi Sharma", mode = ThemeMode.NIGHT)
+        }
+        val viewModel = DashboardViewModel(
+            FakeTransactionRepository(),
+            categories(),
+            preferences,
+        )
+
+        val state = viewModel.uiState.first { !it.isLoading && it.displayName == "Avi Sharma" }
+        assertEquals("Avi Sharma", state.displayName)
     }
 }

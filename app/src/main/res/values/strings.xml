@@ -9,8 +9,11 @@
     <string name="add_transaction">Add Transaction</string>
     <string name="add_short">Add</string>
     <string name="budgets">Budgets</string>
+    <string name="budget">Budget</string>
     <string name="reports">Reports</string>
     <string name="navigate_back">Navigate back</string>
+    <string name="quick_add">Quick add</string>
+    <string name="quick_add_description">Add a transaction without leaving Home.</string>
 
     <!-- Shared -->
     <string name="income">Income</string>
@@ -54,7 +57,13 @@
     <string name="opening_balance">Opening balance</string>
     <string name="opening_balance_description">Your starting balance before any recorded transactions. It is not counted as income.</string>
     <string name="opening_balance_field">Opening balance (INR)</string>
+    <string name="opening_balance_action">Opening balance</string>
     <string name="invalid_opening_balance">Enter a valid opening balance (zero or more).</string>
+    <string name="hallo_name">Hallo %1$s</string>
+    <string name="hallo_there">Hallo there</string>
+    <string name="home_subtitle">A calm view of your money this month.</string>
+    <string name="spending_overview">Spending overview</string>
+    <string name="month_at_a_glance">This month at a glance</string>
 
     <!-- Add / edit form -->
     <string name="add_transaction_title">Add Transaction</string>
@@ -69,6 +78,20 @@
     <string name="payment_method">Payment method</string>
     <string name="date_label">Date: %1$s</string>
     <string name="description_label">Description (optional)</string>
+    <string name="where_money_from">Where did you get this money?</string>
+    <string name="income_source_pocket_money">Pocket Money</string>
+    <string name="income_source_salary">Salary</string>
+    <string name="income_source_gift">Gift</string>
+    <string name="income_source_freelance">Freelance</string>
+    <string name="income_source_investment">Investment</string>
+    <string name="income_source_other">Other</string>
+    <string name="income_source_pocket_money_description">Allowance received from parents or family.</string>
+    <string name="income_source_salary_description">Job or internship income.</string>
+    <string name="income_source_gift_description">Money received as a gift.</string>
+    <string name="income_source_freelance_description">Freelancing or side projects.</string>
+    <string name="income_source_investment_description">Returns or interest.</string>
+    <string name="income_source_other_description">Any other income.</string>
+    <string name="other_categories">Other categories</string>
 
     <!-- History -->
     <string name="transactions_title">Transactions</string>
@@ -151,11 +174,15 @@
     <string name="no_report_data">No transactions in the selected period.</string>
     <string name="opening_balance_excluded">Opening balance is excluded from all reports.</string>
     <string name="report_percentage">%1$s of spending</string>
+    <string name="report_source_filter">Income source</string>
+    <string name="filter_all_sources">All sources</string>
+    <string name="source_filter_note">Reports below are filtered to the selected income source.</string>
 
     <!-- Settings / data management -->
     <string name="settings">Settings</string>
     <string name="settings_title">Settings</string>
     <string name="data_management">Data Management</string>
+    <string name="data_management_description">Your data stays on this device. Back it up or restore it whenever you need.</string>
     <string name="export_backup">Export backup</string>
     <string name="export_backup_description">Choose a local location to save a JSON backup of your financial data.</string>
     <string name="restore_backup">Restore backup</string>
@@ -176,4 +203,32 @@
     <string name="restore_confirm_summary">Format version %1$d · %2$d categories · %3$d budgets · %4$d transactions</string>
     <string name="restore_confirm_date">Exported %1$s</string>
     <string name="restore">Restore</string>
+
+    <!-- Profile and appearance -->
+    <string name="profile">My Profile</string>
+    <string name="profile_title">My Profile</string>
+    <string name="profile_name_title">Your name</string>
+    <string name="profile_name_label">Display name</string>
+    <string name="profile_name_placeholder">Add your name</string>
+    <string name="profile_local_note">Stored privately on this device.</string>
+    <string name="profile_picture">Profile picture</string>
+    <string name="profile_picture_title">Profile photo</string>
+    <string name="profile_picture_description">Choose an avatar or add a photo. Everything stays on this device.</string>
+    <string name="choose_avatar">Choose an avatar</string>
+    <string name="change_profile_picture">Change picture</string>
+    <string name="remove_profile_picture">Remove</string>
+    <string name="profile_preferences">Profile preferences</string>
+    <string name="profile_preferences_description">Your name and picture are used only to personalise Zeni.</string>
+    <string name="appearance">Appearance</string>
+    <string name="appearance_description">Choose how Zeni looks on this device.</string>
+    <string name="theme_day">Day</string>
+    <string name="theme_night">Night</string>
+    <string name="theme_system">System Default</string>
+    <string name="theme_day_description">Warm cream with sage accents.</string>
+    <string name="theme_night_description">Dark charcoal with muted sage.</string>
+    <string name="theme_system_description">Follow your device setting.</string>
+    <string name="account_options">Account</string>
+    <string name="account_local_note">Zeni keeps your profile on this device. There is no online account to sign in to.</string>
+    <string name="open_profile">Open profile</string>
+    <string name="edit_name">Edit name</string>
 </resources>
