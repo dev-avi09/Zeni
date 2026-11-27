@@ -24,6 +24,7 @@ captures/
 signing.properties
 keystore.properties
 gradle-signing.properties
+zeni-release.properties
 .env
 .env.*
 
