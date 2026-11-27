@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zeni.app.core.util.CategoryIcons
 import com.zeni.app.domain.model.TransactionType
+import com.zeni.app.presentation.theme.expenseContainer
 
 /** Reusable circular category badge used by the form and the history list. */
 @Composable
@@ -25,7 +26,7 @@ fun CategoryIcon(
     val containerColor = if (type == TransactionType.INCOME) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.secondaryContainer
+        MaterialTheme.colorScheme.expenseContainer
     }
     Surface(
         shape = CircleShape,

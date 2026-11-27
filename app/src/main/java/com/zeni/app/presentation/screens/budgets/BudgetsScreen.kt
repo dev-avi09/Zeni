@@ -65,6 +65,7 @@ import com.zeni.app.presentation.components.CategoryIcon
 import com.zeni.app.presentation.components.EmptyState
 import com.zeni.app.presentation.components.ZeniTopBar
 import com.zeni.app.presentation.theme.expense
+import com.zeni.app.presentation.theme.income
 import com.zeni.app.presentation.theme.warning
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
@@ -266,7 +267,7 @@ private fun BudgetSummaryCard(
             Text(
                 text = Formatters.formatCurrency(summary.totalBudgetPaise),
                 style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = 6.dp),
             )
             Text(
@@ -310,7 +311,7 @@ private fun BudgetSummaryCard(
                         text = Formatters.formatCurrency(summary.remainingPaise),
                         style = MaterialTheme.typography.titleMedium,
                         color = if (summary.remainingPaise >= 0L) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.income
                         } else {
                             MaterialTheme.colorScheme.error
                         },

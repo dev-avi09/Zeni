@@ -25,6 +25,7 @@ import com.zeni.app.domain.model.PaymentMethod
 import com.zeni.app.domain.model.Transaction
 import com.zeni.app.domain.model.TransactionType
 import com.zeni.app.presentation.theme.expense
+import com.zeni.app.presentation.theme.income
 
 @Composable
 fun TransactionItem(
@@ -37,7 +38,7 @@ fun TransactionItem(
     val isIncome = transaction.type == TransactionType.INCOME
     val categoryName = category?.name ?: stringResource(R.string.uncategorised)
     val amountColor = if (isIncome) {
-        MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.income
     } else {
         MaterialTheme.colorScheme.expense
     }

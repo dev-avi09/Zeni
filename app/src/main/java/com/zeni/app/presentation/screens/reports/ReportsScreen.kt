@@ -58,6 +58,7 @@ import com.zeni.app.presentation.components.SummaryCard
 import com.zeni.app.presentation.components.ZeniTopBar
 import com.zeni.app.presentation.components.reportChartColors
 import com.zeni.app.presentation.theme.expense
+import com.zeni.app.presentation.theme.income
 import com.zeni.app.presentation.theme.warning
 import java.time.LocalDate
 import java.time.YearMonth
@@ -230,7 +231,7 @@ private fun LazyListScope.weeklyContent(
             SummaryCard(
                 title = stringResource(R.string.weekly_income),
                 value = Formatters.formatCurrency(report.incomePaise),
-                valueColor = MaterialTheme.colorScheme.primary,
+                valueColor = MaterialTheme.colorScheme.income,
                 modifier = Modifier.weight(1f),
             )
             SummaryCard(
@@ -334,7 +335,7 @@ private fun LazyListScope.monthlyContent(
             SummaryCard(
                 title = stringResource(R.string.monthly_income),
                 value = Formatters.formatCurrency(report.incomePaise),
-                valueColor = MaterialTheme.colorScheme.primary,
+                valueColor = MaterialTheme.colorScheme.income,
                 modifier = Modifier.weight(1f),
             )
             SummaryCard(
@@ -423,7 +424,7 @@ private fun LazyListScope.trendsContent(
             SummaryCard(
                 title = stringResource(R.string.monthly_income),
                 value = Formatters.formatCurrency(report.totalIncomePaise),
-                valueColor = MaterialTheme.colorScheme.primary,
+                valueColor = MaterialTheme.colorScheme.income,
                 modifier = Modifier.weight(1f),
             )
             SummaryCard(
@@ -800,7 +801,7 @@ private fun formatUtilization(basisPoints: Int): String =
 
 @Composable
 private fun savingsColor(paise: Long): Color = if (paise >= 0L) {
-    MaterialTheme.colorScheme.primary
+    MaterialTheme.colorScheme.income
 } else {
     MaterialTheme.colorScheme.expense
 }

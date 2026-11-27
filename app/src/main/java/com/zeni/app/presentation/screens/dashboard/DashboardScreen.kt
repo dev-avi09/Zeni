@@ -54,6 +54,7 @@ import com.zeni.app.presentation.components.SummaryCard
 import com.zeni.app.presentation.components.TransactionItem
 import com.zeni.app.presentation.components.ZeniTopBar
 import com.zeni.app.presentation.theme.expense
+import com.zeni.app.presentation.theme.income
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -170,7 +171,7 @@ fun DashboardScreen(
                             Text(
                                 text = balance,
                                 style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(top = 6.dp),
                             )
                             Text(
@@ -197,7 +198,7 @@ fun DashboardScreen(
                         SummaryCard(
                             title = stringResource(R.string.monthly_income),
                             value = Formatters.formatCurrency(state.monthlyIncomePaise),
-                            valueColor = MaterialTheme.colorScheme.primary,
+                            valueColor = MaterialTheme.colorScheme.income,
                             modifier = Modifier.weight(1f),
                         )
                         SummaryCard(
@@ -214,7 +215,7 @@ fun DashboardScreen(
                         title = stringResource(R.string.net_savings),
                         value = Formatters.formatCurrency(state.netSavingsPaise),
                         valueColor = if (state.netSavingsPaise >= 0L) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.income
                         } else {
                             MaterialTheme.colorScheme.expense
                         },

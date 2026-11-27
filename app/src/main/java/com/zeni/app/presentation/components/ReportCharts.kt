@@ -39,11 +39,11 @@ import kotlin.math.min
 @Composable
 fun reportChartColors(): List<Color> = listOf(
     MaterialTheme.colorScheme.primary,
+    MaterialTheme.colorScheme.onSurface,
+    MaterialTheme.colorScheme.expense,
     MaterialTheme.colorScheme.tertiary,
     MaterialTheme.colorScheme.secondary,
-    MaterialTheme.colorScheme.expense,
     MaterialTheme.colorScheme.primaryContainer,
-    MaterialTheme.colorScheme.tertiaryContainer,
 )
 
 data class ReportBarEntry(
