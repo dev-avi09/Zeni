@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,18 +15,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,13 +57,24 @@ import com.zeni.app.domain.model.Budget
 import com.zeni.app.domain.model.Category
 import com.zeni.app.domain.model.TransactionType
 import com.zeni.app.domain.usecase.CalculateBudgetUsage.BudgetStatus
+import com.zeni.app.domain.usecase.CalculateBudgetUsage.BudgetSummary
 import com.zeni.app.domain.usecase.CalculateBudgetUsage.CategoryBudgetUsage
-import com.zeni.app.presentation.components.BudgetProgressBar
-import com.zeni.app.presentation.components.CategoryIcon
 import com.zeni.app.presentation.components.EmptyState
+import com.zeni.app.presentation.components.Stage3CategoryBadge
+import com.zeni.app.presentation.components.Stage3Header
+import com.zeni.app.presentation.components.Stage3Panel
+import com.zeni.app.presentation.components.Stage3PeriodStrip
+import com.zeni.app.presentation.components.Stage3Pill
+import com.zeni.app.presentation.components.Stage3ProgressBar
+import com.zeni.app.presentation.components.Stage3SectionTitle
+import com.zeni.app.presentation.components.Stage3StatTile
+import com.zeni.app.presentation.components.Stage3TileShape
+import com.zeni.app.presentation.components.Stage3Tone
 import com.zeni.app.presentation.components.ZeniTopBar
+import com.zeni.app.presentation.theme.LimeGreen
 import com.zeni.app.presentation.theme.expense
 import com.zeni.app.presentation.theme.income
+import com.zeni.app.presentation.theme.primaryInk
 import com.zeni.app.presentation.theme.warning
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
@@ -94,6 +103,7 @@ fun BudgetsScreen(
 
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             ZeniTopBar(
                 title = stringResource(R.string.budgets_title),
@@ -124,77 +134,50 @@ fun BudgetsScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = LimeGreen)
             }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = innerPadding,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = innerPadding.calculateTopPadding() + 16.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 88.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item(key = "month") {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        IconButton(onClick = viewModel::selectPreviousMonth) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.previous_month),
-                            )
-                        }
-                        Text(
-                            text = state.selectedMonth.format(
-                                DateTimeFormatter.ofPattern("MMMM yyyy"),
-                            ),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        IconButton(
-                            onClick = viewModel::selectNextMonth,
-                            enabled = state.canNavigateNext,
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = stringResource(R.string.next_month),
-                            )
-                        }
-                    }
+                    Stage3PeriodStrip(
+                        label = state.selectedMonth.format(
+                            DateTimeFormatter.ofPattern("MMMM yyyy"),
+                        ),
+                        previousDescription = stringResource(R.string.previous_month),
+                        nextDescription = stringResource(R.string.next_month),
+                        canNavigateNext = state.canNavigateNext,
+                        onPrevious = viewModel::selectPreviousMonth,
+                        onNext = viewModel::selectNextMonth,
+                    )
                 }
 
                 item(key = "summary") {
-                    BudgetSummaryCard(summary = state.summary)
+                    BudgetSummaryPanel(summary = state.summary)
                 }
 
                 item(key = "category_header") {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.category_budgets),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        TextButton(
-                            onClick = viewModel::beginCreateBudget,
-                            enabled = !state.isSaving,
-                        ) {
-                            Text(stringResource(R.string.add_budget))
-                        }
-                    }
+                    Stage3SectionTitle(
+                        title = stringResource(R.string.category_budgets),
+                    )
                 }
 
                 if (state.summary.items.isEmpty()) {
                     item(key = "empty") {
-                        EmptyState(
-                            title = stringResource(R.string.no_budgets_title),
-                            message = stringResource(R.string.no_budgets_message),
-                        )
+                        Stage3Panel {
+                            EmptyState(
+                                title = stringResource(R.string.no_budgets_title),
+                                message = stringResource(R.string.no_budgets_message),
+                            )
+                        }
                     }
                 } else {
                     items(items = state.summary.items, key = { it.budget.id }) { item ->
@@ -227,7 +210,12 @@ fun BudgetsScreen(
     budgetToDelete?.let { budget ->
         AlertDialog(
             onDismissRequest = { budgetToDelete = null },
-            title = { Text(stringResource(R.string.delete_budget_title)) },
+            title = {
+                Text(
+                    text = stringResource(R.string.delete_budget_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+            },
             text = { Text(stringResource(R.string.delete_budget_message)) },
             confirmButton = {
                 TextButton(
@@ -254,71 +242,58 @@ fun BudgetsScreen(
 }
 
 @Composable
-private fun BudgetSummaryCard(
-    summary: com.zeni.app.domain.usecase.CalculateBudgetUsage.BudgetSummary,
-) {
-    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = stringResource(R.string.total_monthly_budget),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun BudgetSummaryPanel(summary: BudgetSummary) {
+    Stage3Panel {
+        Stage3Header(
+            title = stringResource(R.string.total_monthly_budget),
+            caption = stringResource(R.string.budgets_subtitle),
+            action = {
+                Stage3Pill(
+                    text = statusLabel(summary.status),
+                    tone = stage3Tone(summary.status),
+                )
+            },
+        )
+        Text(
+            text = Formatters.formatCurrency(summary.totalBudgetPaise),
+            style = MaterialTheme.typography.displaySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 14.dp),
+        )
+        Text(
+            text = stringResource(
+                R.string.budget_utilization,
+                formatUtilization(summary.utilizationBasisPoints),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Stage3ProgressBar(
+            utilizationBasisPoints = summary.utilizationBasisPoints,
+            status = summary.status,
+            modifier = Modifier.padding(top = 14.dp),
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(top = 18.dp),
+        ) {
+            Stage3StatTile(
+                label = stringResource(R.string.budgeted_spending),
+                value = Formatters.formatCurrency(summary.totalSpentPaise),
+                valueColor = MaterialTheme.colorScheme.expense,
+                modifier = Modifier.weight(1f),
             )
-            Text(
-                text = Formatters.formatCurrency(summary.totalBudgetPaise),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 6.dp),
+            Stage3StatTile(
+                label = stringResource(R.string.remaining_budget),
+                value = Formatters.formatCurrency(summary.remainingPaise),
+                valueColor = if (summary.remainingPaise >= 0L) {
+                    MaterialTheme.colorScheme.income
+                } else {
+                    MaterialTheme.colorScheme.expense
+                },
+                modifier = Modifier.weight(1f),
             )
-            Text(
-                text = stringResource(
-                    R.string.budget_utilization,
-                    formatUtilization(summary.utilizationBasisPoints),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            BudgetProgressBar(
-                utilizationBasisPoints = summary.utilizationBasisPoints,
-                status = summary.status,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.padding(top = 16.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.budgeted_spending),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = Formatters.formatCurrency(summary.totalSpentPaise),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.expense,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.remaining_budget),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = Formatters.formatCurrency(summary.remainingPaise),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (summary.remainingPaise >= 0L) {
-                            MaterialTheme.colorScheme.income
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-            }
         }
     }
 }
@@ -330,77 +305,90 @@ private fun BudgetCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val statusColor = statusColor(item.status)
-    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CategoryIcon(icon = item.categoryIcon, type = TransactionType.EXPENSE)
-                Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(
-                        text = item.categoryName,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = statusLabel(item.status),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = statusColor,
-                        )
-                        if (item.isArchived) {
-                            Text(
-                                text = " · ${stringResource(R.string.budget_archived)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-                IconButton(onClick = onEdit, enabled = !isSaving) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = stringResource(R.string.edit_budget),
-                    )
-                }
-                IconButton(onClick = onDelete, enabled = !isSaving) {
-                    Icon(
-                        imageVector = Icons.Filled.Delete,
-                        contentDescription = stringResource(R.string.delete_budget),
-                    )
-                }
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 12.dp),
+    Stage3Panel(contentPadding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Stage3CategoryBadge(
+                icon = item.categoryIcon,
+                name = item.categoryName,
+                type = TransactionType.EXPENSE,
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp),
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.budget_spent_of,
-                        Formatters.formatCurrency(item.spentPaise),
-                        Formatters.formatCurrency(item.budget.amount),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = item.categoryName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = formatUtilization(item.utilizationBasisPoints),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = statusColor,
+                if (item.isArchived) {
+                    Text(
+                        text = stringResource(R.string.budget_archived),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            IconButton(onClick = onEdit, enabled = !isSaving) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = stringResource(R.string.edit_budget),
                 )
             }
-            BudgetProgressBar(
-                utilizationBasisPoints = item.utilizationBasisPoints,
-                status = item.status,
-                modifier = Modifier.padding(top = 8.dp),
+            IconButton(onClick = onDelete, enabled = !isSaving) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.delete_budget),
+                )
+            }
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 14.dp),
+        ) {
+            Text(
+                text = Formatters.formatCurrency(item.budget.amount),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Stage3Pill(
+                text = statusLabel(item.status),
+                tone = stage3Tone(item.status),
+            )
+        }
+        Text(
+            text = stringResource(
+                R.string.budget_spent_of,
+                Formatters.formatCurrency(item.spentPaise),
+                Formatters.formatCurrency(item.budget.amount),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Stage3ProgressBar(
+            utilizationBasisPoints = item.utilizationBasisPoints,
+            status = item.status,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.padding(top = 10.dp),
+        ) {
+            Text(
+                text = formatUtilization(item.utilizationBasisPoints),
+                style = MaterialTheme.typography.labelMedium,
+                color = statusColor(item.status),
             )
             Text(
                 text = remainingLabel(item.remainingPaise),
-                style = MaterialTheme.typography.bodySmall,
-                color = statusColor,
-                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = statusColor(item.status),
             )
         }
     }
@@ -432,9 +420,10 @@ private fun BudgetEditorDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         title = {
             Text(
-                stringResource(
+                text = stringResource(
                     if (initialCategoryId == 0L) R.string.add_budget else R.string.edit_budget,
                 ),
+                style = MaterialTheme.typography.headlineSmall,
             )
         },
         text = {
@@ -453,6 +442,7 @@ private fun BudgetEditorDialog(
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
                         },
                         enabled = !isSaving,
+                        shape = Stage3TileShape,
                         isError = error != null && categoryInvalid,
                         modifier = Modifier
                             .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
@@ -489,6 +479,7 @@ private fun BudgetEditorDialog(
                     prefix = { Text("\u20B9") },
                     singleLine = true,
                     enabled = !isSaving,
+                    shape = Stage3TileShape,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Decimal,
                         imeAction = ImeAction.Done,
@@ -545,8 +536,15 @@ private fun statusLabel(status: BudgetStatus): String = stringResource(
 )
 
 @Composable
+private fun stage3Tone(status: BudgetStatus): Stage3Tone = when (status) {
+    BudgetStatus.NORMAL -> Stage3Tone.POSITIVE
+    BudgetStatus.WARNING -> Stage3Tone.CAUTION
+    BudgetStatus.EXCEEDED -> Stage3Tone.NEGATIVE
+}
+
+@Composable
 private fun statusColor(status: BudgetStatus) = when (status) {
-    BudgetStatus.NORMAL -> MaterialTheme.colorScheme.primary
+    BudgetStatus.NORMAL -> MaterialTheme.colorScheme.primaryInk
     BudgetStatus.WARNING -> MaterialTheme.colorScheme.warning
     BudgetStatus.EXCEEDED -> MaterialTheme.colorScheme.error
 }

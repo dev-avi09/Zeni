@@ -15,16 +15,24 @@ app/build/
 *.apk
 *.aab
 captures/
+review/
 
 # Signing material and credentials (keep outside source control)
 *.jks
 *.keystore
 *.p12
 *.pepk
+*.p8
+*.pem
+*.key
 signing.properties
 keystore.properties
 gradle-signing.properties
 zeni-release.properties
+credentials*.json
+service-account*.json
+google-services.json
+zeni-backup*.json
 .env
 .env.*
 

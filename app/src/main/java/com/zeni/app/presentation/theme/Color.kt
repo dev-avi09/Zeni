@@ -8,41 +8,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
 /**
- * Zeni's palette comes from the logo: a muted sage wordmark on warm cream.
- * Brand sage is used for actions and navigation; money roles get their own
- * accessible colours so income, expenses and warnings stay distinguishable.
+ * Zeni's editorial identity: warm cream paper, deep forest ink, lime energy and
+ * lavender contrast. Money roles keep their own accessible colours so income,
+ * expenses and warnings remain distinguishable in every appearance mode.
  */
-val SageGreen = Color(0xFF668B55)
-val LightSage = Color(0xFFA8C49A)
-val WarmCream = Color(0xFFFAF7EF)
-val SoftWhite = Color(0xFFFFFDF8)
-val DeepOlive = Color(0xFF354B30)
-// #77796F from the brief is only 4.1:1 on cream; this warm grey reaches 4.6:1.
+val LimeGreen = Color(0xFFD4F45A)
+val Lavender = Color(0xFFC8B2F2)
+val WarmCream = Color(0xFFF3EFE5)
+val DeepForest = Color(0xFF142B20)
+val SoftWhite = Color(0xFFFBF9F2)
+// Warm grey reaches AA on cream without dulling the brand colours.
 val MutedGrey = Color(0xFF6E7168)
-val LightBorder = Color(0xFFE8E4D9)
+val LightBorder = Color(0xFFD8D0C1)
 
-val DarkBackground = Color(0xFF171B16)
-val DarkSurface = Color(0xFF22291F)
-val DarkElevated = Color(0xFF2B3327)
-val DarkText = Color(0xFFF3F1E8)
-val DarkSecondaryText = Color(0xFFB6B9AC)
-val DarkOutline = Color(0xFF46503F)
+val DarkBackground = Color(0xFF101A14)
+val DarkSurface = Color(0xFF1A2A20)
+val DarkElevated = Color(0xFF243528)
+val DarkText = Color(0xFFF3EFE5)
+val DarkSecondaryText = Color(0xFFC3CABC)
+val DarkOutline = Color(0xFF3D5141)
 
-// Income and the brand-coloured text roles are darkened just enough for AA on cream.
-val IncomeLight = Color(0xFF4F7042)
-val IncomeDark = Color(0xFFA8C49A)
-val SageInkLight = Color(0xFF4E6B40)
+val IncomeLight = Color(0xFF3E6B3A)
+val IncomeDark = LimeGreen
+val ExpenseLight = Color(0xFFA34A3B)
+val ExpenseDark = Color(0xFFEBA994)
+val ExpenseContainerLight = Color(0xFFF3DED7)
+val ExpenseContainerDark = Color(0xFF482B25)
 
-val ExpenseLight = Color(0xFFA95342)
-val ExpenseDark = Color(0xFFE8AA95)
-val ExpenseContainerLight = Color(0xFFF4DED6)
-val ExpenseContainerDark = Color(0xFF4A2E26)
-
-val WarningLight = Color(0xFF8D5B00)
+val WarningLight = Color(0xFF8A5A00)
 val WarningDark = Color(0xFFE8C07D)
 
-/** Dark lettering on the brand sage button reaches 4.7:1; white does not. */
-val OnSage = Color(0xFF111511)
+/** Ink for solid lime and lavender surfaces. */
+val OnLime = DeepForest
+val OnLavender = DeepForest
+/** Ink for solid forest surfaces. */
+val OnForest = WarmCream
 
 /** Muted, distinct colours for the four bottom destinations. */
 data class NavigationPalette(
@@ -50,14 +50,14 @@ data class NavigationPalette(
     val container: Color,
 )
 
-private val NavHomeLight = NavigationPalette(Color(0xFF557947), Color(0xFFE7EFE1))
-private val NavHomeDark = NavigationPalette(Color(0xFFAFCBA1), Color(0xFF2C3829))
-private val NavHistoryLight = NavigationPalette(Color(0xFF5D7A94), Color(0xFFE5EDF4))
+private val NavHomeLight = NavigationPalette(DeepForest, Color(0xFFE4F3B8))
+private val NavHomeDark = NavigationPalette(LimeGreen, Color(0xFF26382A))
+private val NavHistoryLight = NavigationPalette(Color(0xFF5D7A94), Color(0xFFE4EDF4))
 private val NavHistoryDark = NavigationPalette(Color(0xFFB5CCE1), Color(0xFF293540))
 private val NavBudgetLight = NavigationPalette(Color(0xFF9C741F), Color(0xFFF5EBD6))
 private val NavBudgetDark = NavigationPalette(Color(0xFFE8C07D), Color(0xFF3B3422))
-private val NavReportsLight = NavigationPalette(Color(0xFF7D69A5), Color(0xFFEFEAF7))
-private val NavReportsDark = NavigationPalette(Color(0xFFC9BCE6), Color(0xFF322D42))
+private val NavReportsLight = NavigationPalette(Color(0xFF7D69A5), Color(0xFFE9E1F6))
+private val NavReportsDark = NavigationPalette(Lavender, Color(0xFF322D42))
 
 @Composable
 private fun ColorScheme.isLightBackground(): Boolean = background.luminance() > 0.5f
@@ -86,64 +86,69 @@ val ColorScheme.expenseContainer: Color
 val ColorScheme.warning: Color
     @Composable get() = if (isLightBackground()) WarningLight else WarningDark
 
-/** Accessible sage for selected navigation and positive financial values. */
+/** Forest on cream, lime on forest: the brand ink for selected/positive states. */
 val ColorScheme.primaryInk: Color
-    @Composable get() = if (isLightBackground()) SageInkLight else LightSage
+    @Composable get() = if (isLightBackground()) DeepForest else LimeGreen
+
+/** Forest ink on cream in Day; lime on forest in Night. */
+val ColorScheme.primaryActionContainer: Color
+    @Composable get() = if (isLightBackground()) DeepForest else LimeGreen
+
+val ColorScheme.onPrimaryAction: Color
+    @Composable get() = if (isLightBackground()) WarmCream else DeepForest
 
 val LightColorScheme = lightColorScheme(
-    primary = SageGreen,
-    onPrimary = OnSage,
-    primaryContainer = LightSage,
-    onPrimaryContainer = DeepOlive,
+    primary = LimeGreen,
+    onPrimary = OnLime,
+    primaryContainer = Lavender,
+    onPrimaryContainer = OnLavender,
     secondary = MutedGrey,
     onSecondary = SoftWhite,
-    secondaryContainer = LightBorder,
-    onSecondaryContainer = DeepOlive,
-    tertiary = WarningLight,
-    onTertiary = SoftWhite,
-    tertiaryContainer = Color(0xFFF1E2C6),
-    onTertiaryContainer = Color(0xFF4A3208),
+    secondaryContainer = Color(0xFFEDE8DC),
+    onSecondaryContainer = DeepForest,
+    tertiary = Lavender,
+    onTertiary = OnLavender,
+    tertiaryContainer = Color(0xFFE7DDF8),
+    onTertiaryContainer = DeepForest,
     background = WarmCream,
-    onBackground = DeepOlive,
+    onBackground = DeepForest,
     surface = SoftWhite,
-    onSurface = DeepOlive,
-    surfaceVariant = Color(0xFFF2EFE5),
+    onSurface = DeepForest,
+    surfaceVariant = Color(0xFFEDE8DC),
     onSurfaceVariant = MutedGrey,
-    // Material's default container roles are lavender-tinted; keep every layer warm.
-    surfaceDim = Color(0xFFE6E2D7),
+    surfaceDim = Color(0xFFE4DED0),
     surfaceBright = SoftWhite,
     surfaceContainerLowest = SoftWhite,
-    surfaceContainerLow = Color(0xFFFCF9F2),
-    surfaceContainer = Color(0xFFF7F3EA),
-    surfaceContainerHigh = Color(0xFFF2EFE5),
-    // Cards use the highest container role; pin it to soft white as specified.
+    surfaceContainerLow = Color(0xFFF9F6EE),
+    surfaceContainer = Color(0xFFF5F1E8),
+    surfaceContainerHigh = Color(0xFFEEE9DE),
     surfaceContainerHighest = SoftWhite,
-    surfaceTint = SageGreen,
-    outline = Color(0xFF8B8D82),
+    surfaceTint = LimeGreen,
+    outline = Color(0xFF7E8378),
     outlineVariant = LightBorder,
-    error = Color(0xFFA33B2E),
+    error = ExpenseLight,
     onError = SoftWhite,
-    errorContainer = Color(0xFFF7D9D2),
+    errorContainer = ExpenseContainerLight,
     onErrorContainer = Color(0xFF5C1C13),
-    inverseSurface = DeepOlive,
+    inverseSurface = DeepForest,
     inverseOnSurface = DarkText,
-    inversePrimary = LightSage,
-    scrim = DarkBackground,
+    inversePrimary = LimeGreen,
+    scrim = Color(0xFF0C120D),
 )
 
 val DarkColorScheme = darkColorScheme(
-    primary = LightSage,
+    primary = LimeGreen,
     onPrimary = DarkBackground,
-    primaryContainer = Color(0xFF354B30),
+    primaryContainer = Color(0xFF3E5232),
     onPrimaryContainer = DarkText,
     secondary = DarkSecondaryText,
     onSecondary = DarkBackground,
-    secondaryContainer = Color(0xFF3B4238),
+    secondaryContainer = DarkElevated,
     onSecondaryContainer = DarkText,
-    tertiary = WarningDark,
+    tertiary = Lavender,
     onTertiary = DarkBackground,
-    tertiaryContainer = Color(0xFF4A3C24),
-    onTertiaryContainer = Color(0xFFF7E8C8),
+    tertiaryContainer = Color(0xFF3B3150),
+    onTertiaryContainer = DarkText,
     background = DarkBackground,
     onBackground = DarkText,
     surface = DarkSurface,
@@ -151,21 +156,21 @@ val DarkColorScheme = darkColorScheme(
     surfaceVariant = DarkElevated,
     onSurfaceVariant = DarkSecondaryText,
     surfaceDim = DarkBackground,
-    surfaceBright = Color(0xFF353D30),
-    surfaceContainerLowest = Color(0xFF12160F),
-    surfaceContainerLow = Color(0xFF1A2017),
+    surfaceBright = Color(0xFF2C3E30),
+    surfaceContainerLowest = Color(0xFF0C150F),
+    surfaceContainerLow = Color(0xFF152318),
     surfaceContainer = DarkSurface,
-    surfaceContainerHigh = Color(0xFF30382B),
+    surfaceContainerHigh = Color(0xFF223428),
     surfaceContainerHighest = DarkElevated,
-    surfaceTint = LightSage,
-    outline = Color(0xFF7A8472),
+    surfaceTint = LimeGreen,
+    outline = Color(0xFF849184),
     outlineVariant = DarkOutline,
-    error = Color(0xFFF2B4A8),
-    onError = Color(0xFF40130E),
-    errorContainer = Color(0xFF5A241B),
+    error = ExpenseDark,
+    onError = DarkBackground,
+    errorContainer = ExpenseContainerDark,
     onErrorContainer = Color(0xFFF7DAD2),
-    inverseSurface = Color(0xFFE3EBDC),
-    inverseOnSurface = DarkSurface,
-    inversePrimary = SageGreen,
+    inverseSurface = WarmCream,
+    inverseOnSurface = DeepForest,
+    inversePrimary = LimeGreen,
     scrim = Color(0xFF000000),
 )

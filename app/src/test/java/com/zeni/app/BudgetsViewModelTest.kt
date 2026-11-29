@@ -285,4 +285,33 @@ class BudgetsViewModelTest {
         assertNotNull(state.editingBudget)
         assertTrue(budgets.saved.isEmpty())
     }
+
+    @Test
+    fun customCategoryCanHaveIndependentMonthlyBudgets() = runTest {
+        val (transactions, categories, _, viewModel) = fixture()
+        val customId = categories.addCategory(
+            Category(name = "Pets", icon = "tag", type = TransactionType.EXPENSE, isDefault = false),
+        )
+        transactions.seed(
+            transaction(id = 1L, amount = 12_000L, categoryId = customId),
+            transaction(id = 2L, amount = 5_000L, categoryId = groceries.id), // unbudgeted category should not affect Pets
+        )
+
+        viewModel.beginCreateBudget()
+        viewModel.saveBudget(customId, "300.00")
+
+        val state = viewModel.uiState.first { !it.isLoading && it.summary.items.size == 1 }
+        val item = state.summary.items.single()
+        assertEquals("Pets", item.categoryName)
+        assertEquals(30_000L, item.budget.amount)
+        assertEquals(12_000L, item.spentPaise)
+        assertEquals(18_000L, item.remainingPaise)
+        assertEquals(12_000L, state.summary.totalSpentPaise)
+
+        // Previous month remains independent with no carried-over budget
+        viewModel.selectPreviousMonth()
+        val prev = viewModel.uiState.first { !it.isLoading && it.selectedMonth == previousMonth }
+        assertTrue(prev.summary.items.isEmpty())
+        assertEquals(0L, prev.summary.totalBudgetPaise)
+    }
 }

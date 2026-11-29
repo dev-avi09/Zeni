@@ -1,9 +1,11 @@
 package com.zeni.app
 
+import com.zeni.app.domain.model.Budget
 import com.zeni.app.domain.model.Category
 import com.zeni.app.domain.model.ThemeMode
 import com.zeni.app.domain.model.Transaction
 import com.zeni.app.domain.model.TransactionType
+import com.zeni.app.domain.usecase.SafeToSpendStatus
 import com.zeni.app.presentation.screens.dashboard.DashboardViewModel
 import com.zeni.app.presentation.screens.dashboard.firstNameOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -90,7 +92,7 @@ class DashboardViewModelTest {
                 tx(6L, 1_000_000L, TransactionType.INCOME, date(olderMonth), incomeCategory.id, "Old income"),
             )
         }
-        val viewModel = DashboardViewModel(transactions, categories(), FakeUserPreferencesRepository())
+        val viewModel = DashboardViewModel(transactions, categories(), FakeBudgetRepository(), FakeUserPreferencesRepository())
 
         val state = viewModel.uiState.first { !it.isLoading }
 
@@ -117,7 +119,7 @@ class DashboardViewModelTest {
                 tx(3L, 200_000L, TransactionType.INCOME, date(olderMonth), incomeCategory.id),
             )
         }
-        val viewModel = DashboardViewModel(transactions, categories(), FakeUserPreferencesRepository())
+        val viewModel = DashboardViewModel(transactions, categories(), FakeBudgetRepository(), FakeUserPreferencesRepository())
 
         viewModel.selectPreviousMonth()
         val previousState = viewModel.uiState.first { it.selectedMonth == previousMonth && !it.isLoading }
@@ -146,7 +148,7 @@ class DashboardViewModelTest {
             )
         }
         val preferences = FakeUserPreferencesRepository()
-        val viewModel = DashboardViewModel(transactions, categories(), preferences)
+        val viewModel = DashboardViewModel(transactions, categories(), FakeBudgetRepository(), preferences)
 
         val before = viewModel.uiState.first { !it.isLoading }
         assertEquals(75_000L, before.availableBalancePaise)
@@ -173,7 +175,7 @@ class DashboardViewModelTest {
         val transactions = FakeTransactionRepository().apply {
             seed(tx(1L, 100_000L, TransactionType.INCOME, date(currentMonth), incomeCategory.id))
         }
-        val viewModel = DashboardViewModel(transactions, categories(), FakeUserPreferencesRepository())
+        val viewModel = DashboardViewModel(transactions, categories(), FakeBudgetRepository(), FakeUserPreferencesRepository())
 
         viewModel.saveOpeningBalance("-10")
         advanceUntilIdle()
@@ -190,7 +192,7 @@ class DashboardViewModelTest {
             seed(tx(1L, 100_000L, TransactionType.INCOME, date(currentMonth), incomeCategory.id))
         }
         val preferences = FakeUserPreferencesRepository()
-        val viewModel = DashboardViewModel(transactions, categories(), preferences)
+        val viewModel = DashboardViewModel(transactions, categories(), FakeBudgetRepository(), preferences)
 
         assertTrue(viewModel.saveOpeningBalance("0.00"))
         advanceUntilIdle()
@@ -206,7 +208,7 @@ class DashboardViewModelTest {
     @Test
     fun dashboardStateUpdatesAfterAddingEditingAndDeletingTransactions() = runTest {
         val transactions = FakeTransactionRepository()
-        val viewModel = DashboardViewModel(transactions, categories(), FakeUserPreferencesRepository())
+        val viewModel = DashboardViewModel(transactions, categories(), FakeBudgetRepository(), FakeUserPreferencesRepository())
 
         val savedExpenseId = transactions.addTransaction(
             tx(
@@ -253,6 +255,128 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun safeToSpendUsesRemainingEssentialBudgetWithoutChangingBalance() = runTest {
+        val transactions = FakeTransactionRepository().apply {
+            seed(
+                tx(1L, 200_000L, TransactionType.INCOME, date(currentMonth), incomeCategory.id),
+                tx(2L, 10_000L, TransactionType.EXPENSE, date(currentMonth, 12), expenseCategory.id),
+            )
+        }
+        val budgets = FakeBudgetRepository().apply {
+            seed(
+                Budget(
+                    id = 1L,
+                    categoryId = expenseCategory.id,
+                    amount = 50_000L,
+                    month = currentMonth.monthValue,
+                    year = currentMonth.year,
+                ),
+            )
+        }
+        val viewModel = DashboardViewModel(transactions, categories(), budgets, FakeUserPreferencesRepository())
+
+        val state = viewModel.uiState.first { !it.isLoading && it.safeToSpend.hasEssentialBudgets }
+
+        assertEquals(190_000L, state.availableBalancePaise)
+        assertEquals(40_000L, state.safeToSpend.reservedPaise)
+        assertEquals(150_000L, state.safeToSpend.safeToSpendPaise)
+        assertEquals(0L, state.safeToSpend.shortfallPaise)
+        assertEquals(SafeToSpendStatus.ON_TRACK, state.safeToSpend.status)
+        assertEquals(listOf("Groceries"), state.safeToSpend.categoryNames)
+    }
+
+    @Test
+    fun safeToSpendHasNoEstimateWhenEssentialBudgetsAreMissing() = runTest {
+        val transactions = FakeTransactionRepository().apply {
+            seed(tx(1L, 100_000L, TransactionType.INCOME, date(currentMonth), incomeCategory.id))
+        }
+        val viewModel = DashboardViewModel(transactions, categories(), FakeBudgetRepository(), FakeUserPreferencesRepository())
+
+        val state = viewModel.uiState.first { !it.isLoading }
+
+        assertFalse(state.safeToSpend.hasEssentialBudgets)
+        assertEquals(SafeToSpendStatus.NOT_CONFIGURED, state.safeToSpend.status)
+        assertEquals(0L, state.safeToSpend.reservedPaise)
+        assertEquals(100_000L, state.availableBalancePaise)
+    }
+
+    @Test
+    fun safeToSpendShowsShortfallWhenReservationsExceedBalance() = runTest {
+        val transactions = FakeTransactionRepository().apply {
+            seed(tx(1L, 30_000L, TransactionType.INCOME, date(currentMonth), incomeCategory.id))
+        }
+        val budgets = FakeBudgetRepository().apply {
+            seed(
+                Budget(
+                    id = 1L,
+                    categoryId = expenseCategory.id,
+                    amount = 80_000L,
+                    month = currentMonth.monthValue,
+                    year = currentMonth.year,
+                ),
+            )
+        }
+        val viewModel = DashboardViewModel(transactions, categories(), budgets, FakeUserPreferencesRepository())
+
+        val state = viewModel.uiState.first { !it.isLoading && it.safeToSpend.hasEssentialBudgets }
+
+        assertEquals(80_000L, state.safeToSpend.reservedPaise)
+        assertEquals(0L, state.safeToSpend.safeToSpendPaise)
+        assertEquals(50_000L, state.safeToSpend.shortfallPaise)
+        assertEquals(SafeToSpendStatus.WARNING, state.safeToSpend.status)
+        assertEquals(30_000L, state.availableBalancePaise)
+    }
+
+    @Test
+    fun safeToSpendUpdatesAfterTransactionAndBudgetChanges() = runTest {
+        val transactions = FakeTransactionRepository()
+        val budgets = FakeBudgetRepository()
+        val viewModel = DashboardViewModel(transactions, categories(), budgets, FakeUserPreferencesRepository())
+
+        transactions.addTransaction(
+            tx(amount = 100_000L, type = TransactionType.INCOME, dateMillis = date(currentMonth), categoryId = incomeCategory.id),
+        )
+        val afterIncome = viewModel.uiState.first { it.availableBalancePaise == 100_000L && !it.isLoading }
+        assertFalse(afterIncome.safeToSpend.hasEssentialBudgets)
+
+        budgets.saveBudget(
+            Budget(
+                categoryId = expenseCategory.id,
+                amount = 50_000L,
+                month = currentMonth.monthValue,
+                year = currentMonth.year,
+            ),
+        )
+        val afterBudget = viewModel.uiState.first { it.safeToSpend.hasEssentialBudgets }
+        assertEquals(50_000L, afterBudget.safeToSpend.reservedPaise)
+        assertEquals(50_000L, afterBudget.safeToSpend.safeToSpendPaise)
+
+        transactions.addTransaction(
+            tx(
+                amount = 10_000L,
+                type = TransactionType.EXPENSE,
+                dateMillis = date(currentMonth, 12),
+                categoryId = archivedCategory.id,
+            ),
+        )
+        val afterNonEssentialExpense = viewModel.uiState.first {
+            it.availableBalancePaise == 90_000L && !it.isLoading
+        }
+        assertEquals(50_000L, afterNonEssentialExpense.safeToSpend.reservedPaise)
+        assertEquals(40_000L, afterNonEssentialExpense.safeToSpend.safeToSpendPaise)
+
+        budgets.updateBudget(budgets.saved.single().copy(amount = 70_000L))
+        val afterBudgetUpdate = viewModel.uiState.first { it.safeToSpend.reservedPaise == 70_000L }
+        assertEquals(20_000L, afterBudgetUpdate.safeToSpend.safeToSpendPaise)
+        assertEquals(90_000L, afterBudgetUpdate.availableBalancePaise)
+
+        budgets.deleteBudget(budgets.saved.single())
+        val afterBudgetDelete = viewModel.uiState.first { !it.safeToSpend.hasEssentialBudgets }
+        assertEquals(SafeToSpendStatus.NOT_CONFIGURED, afterBudgetDelete.safeToSpend.status)
+        assertEquals(90_000L, afterBudgetDelete.availableBalancePaise)
+    }
+
+    @Test
     fun greetingUsesFirstWordOfStoredName() {
         assertEquals("Avi", firstNameOf("Avi Sharma"))
         assertEquals("Avi", firstNameOf("  Avi   Sharma  "))
@@ -269,10 +393,112 @@ class DashboardViewModelTest {
         val viewModel = DashboardViewModel(
             FakeTransactionRepository(),
             categories(),
+            FakeBudgetRepository(),
             preferences,
         )
 
         val state = viewModel.uiState.first { !it.isLoading && it.displayName == "Avi Sharma" }
         assertEquals("Avi Sharma", state.displayName)
+    }
+
+    @Test
+    fun monthlyOpeningAndClosingBalancesCarryForwardAcrossMonthsAndRecalculate() = runTest {
+        val transactions = FakeTransactionRepository().apply {
+            seed(
+                tx(1L, 100_000L, TransactionType.INCOME, date(olderMonth, 5), incomeCategory.id),
+                tx(2L, 30_000L, TransactionType.EXPENSE, date(olderMonth, 15), expenseCategory.id),
+                // previousMonth has no transactions (gap month)
+                tx(3L, 20_000L, TransactionType.EXPENSE, date(currentMonth, 10), expenseCategory.id),
+            )
+        }
+        val preferences = FakeUserPreferencesRepository()
+        val viewModel = DashboardViewModel(transactions, categories(), FakeBudgetRepository(), preferences)
+
+        assertTrue(viewModel.saveOpeningBalance("500.00"))
+        advanceUntilIdle()
+
+        // Current month: opening = 50,000 + 100,000 - 30,000 = 120,000; closing = 120,000 - 20,000 = 100,000
+        val current = viewModel.uiState.first {
+            !it.isLoading && it.openingBalancePaise == 50_000L && it.selectedMonth == currentMonth
+        }
+        assertEquals(120_000L, current.monthlyOpeningBalancePaise)
+        assertEquals(100_000L, current.monthlyClosingBalancePaise)
+        assertFalse(current.isFirstTrackedMonth)
+
+        // Gap month (previousMonth): opening = 120,000, closing = 120,000
+        viewModel.selectPreviousMonth()
+        val gap = viewModel.uiState.first { !it.isLoading && it.selectedMonth == previousMonth }
+        assertEquals(120_000L, gap.monthlyOpeningBalancePaise)
+        assertEquals(120_000L, gap.monthlyClosingBalancePaise)
+        assertEquals(0L, gap.monthlyIncomePaise)
+        assertEquals(0L, gap.monthlyExpensePaise)
+
+        // First tracked month (olderMonth): opening = 50,000, closing = 120,000
+        viewModel.selectPreviousMonth()
+        val first = viewModel.uiState.first { !it.isLoading && it.selectedMonth == olderMonth }
+        assertEquals(50_000L, first.monthlyOpeningBalancePaise)
+        assertEquals(120_000L, first.monthlyClosingBalancePaise)
+        assertTrue(first.isFirstTrackedMonth)
+
+        // Navigate back to current month and delete historical transaction #2 -> opening becomes 150,000
+        viewModel.selectNextMonth()
+        viewModel.selectNextMonth()
+        transactions.deleteTransaction(tx(2L, 30_000L, TransactionType.EXPENSE, date(olderMonth, 15), expenseCategory.id))
+        val afterDelete = viewModel.uiState.first {
+            !it.isLoading && it.selectedMonth == currentMonth && it.monthlyOpeningBalancePaise == 150_000L
+        }
+        assertEquals(130_000L, afterDelete.monthlyClosingBalancePaise)
+    }
+
+    @Test
+    fun historicalTransactionAddEditDeleteRecalculatesLaterMonthBalances() = runTest {
+        val historicalIncome = tx(
+            id = 1L,
+            amount = 100_000L,
+            type = TransactionType.INCOME,
+            dateMillis = date(olderMonth),
+            categoryId = incomeCategory.id,
+        )
+        val currentExpense = tx(
+            id = 2L,
+            amount = 20_000L,
+            type = TransactionType.EXPENSE,
+            dateMillis = date(currentMonth, 12),
+            categoryId = expenseCategory.id,
+        )
+        val transactions = FakeTransactionRepository().apply { seed(historicalIncome, currentExpense) }
+        val preferences = FakeUserPreferencesRepository().apply { seed(50_000L) }
+        val viewModel = DashboardViewModel(transactions, categories(), FakeBudgetRepository(), preferences)
+
+        val initial = viewModel.uiState.first {
+            !it.isLoading && it.selectedMonth == currentMonth && it.monthlyOpeningBalancePaise == 150_000L
+        }
+        assertEquals(130_000L, initial.monthlyClosingBalancePaise)
+
+        val historicalExpense = tx(
+            id = 3L,
+            amount = 30_000L,
+            type = TransactionType.EXPENSE,
+            dateMillis = date(olderMonth, 15),
+            categoryId = expenseCategory.id,
+        )
+        transactions.addTransaction(historicalExpense)
+        val afterAdd = viewModel.uiState.first {
+            !it.isLoading && it.selectedMonth == currentMonth && it.monthlyOpeningBalancePaise == 120_000L
+        }
+        assertEquals(100_000L, afterAdd.monthlyClosingBalancePaise)
+
+        val editedHistoricalExpense = historicalExpense.copy(amount = 10_000L)
+        transactions.updateTransaction(editedHistoricalExpense)
+        val afterEdit = viewModel.uiState.first {
+            !it.isLoading && it.selectedMonth == currentMonth && it.monthlyOpeningBalancePaise == 140_000L
+        }
+        assertEquals(120_000L, afterEdit.monthlyClosingBalancePaise)
+
+        transactions.deleteTransaction(editedHistoricalExpense)
+        val afterDelete = viewModel.uiState.first {
+            !it.isLoading && it.selectedMonth == currentMonth && it.monthlyOpeningBalancePaise == 150_000L
+        }
+        assertEquals(130_000L, afterDelete.monthlyClosingBalancePaise)
     }
 }

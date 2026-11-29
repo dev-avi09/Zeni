@@ -55,6 +55,10 @@ data class AddTransactionUiState(
     val isSaving: Boolean = false,
     val isDeleting: Boolean = false,
     val errors: FormErrors = FormErrors(),
+    val showCustomCategoryDialog: Boolean = false,
+    val customCategoryName: String = "",
+    val customCategoryError: String? = null,
+    val isCreatingCategory: Boolean = false,
 )
 
 sealed interface AddTransactionEvent {
@@ -122,23 +126,34 @@ class AddTransactionViewModel(
     private val _isSaving = MutableStateFlow(false)
     private val _isDeleting = MutableStateFlow(false)
     private val _errors = MutableStateFlow(FormErrors())
+    private val _customCategoryState = MutableStateFlow(CustomCategoryUiState())
     // Replay the latest event so a collector that starts just after a save still sees it.
     private val _events = MutableSharedFlow<AddTransactionEvent>(
         replay = 1,
         extraBufferCapacity = 4,
     )
 
+    private data class CustomCategoryUiState(
+        val showDialog: Boolean = false,
+        val name: String = "",
+        val error: String? = null,
+        val isCreating: Boolean = false,
+    )
+
     private val formAndCategories = combine(_form, _categories) { form, categories ->
         form to categories
     }
 
+    private val statusFlags = combine(_isLoading, _isSaving, _isDeleting) { loading, saving, deleting ->
+        Triple(loading, saving, deleting)
+    }
+
     val uiState: StateFlow<AddTransactionUiState> = combine(
         formAndCategories,
-        _isLoading,
-        _isSaving,
-        _isDeleting,
+        statusFlags,
         _errors,
-    ) { (form, categories), loading, saving, deleting, errors ->
+        _customCategoryState,
+    ) { (form, categories), (loading, saving, deleting), errors, customCategory ->
         AddTransactionUiState(
             isEditing = form.editingId != 0L,
             editingId = form.editingId,
@@ -156,6 +171,10 @@ class AddTransactionViewModel(
             isSaving = saving,
             isDeleting = deleting,
             errors = errors,
+            showCustomCategoryDialog = customCategory.showDialog,
+            customCategoryName = customCategory.name,
+            customCategoryError = customCategory.error,
+            isCreatingCategory = customCategory.isCreating,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -250,6 +269,65 @@ class AddTransactionViewModel(
 
     fun clearError() {
         _errors.value = FormErrors()
+    }
+
+    fun openCustomCategoryDialog() {
+        _customCategoryState.value = CustomCategoryUiState(showDialog = true)
+    }
+
+    fun dismissCustomCategoryDialog() {
+        _customCategoryState.value = CustomCategoryUiState(showDialog = false)
+    }
+
+    fun onCustomCategoryNameChanged(name: String) {
+        _customCategoryState.update { it.copy(name = name, error = null) }
+    }
+
+    fun saveCustomCategory() {
+        val current = _customCategoryState.value
+        if (current.isCreating) return
+
+        val type = _form.value.type ?: TransactionType.EXPENSE
+        val trimmed = current.name.trim()
+        if (trimmed.isEmpty()) {
+            _customCategoryState.update { it.copy(error = "Enter a category name.") }
+            return
+        }
+
+        val existing = _categories.value.firstOrNull { category ->
+            category.type == type && category.name.trim().equals(trimmed, ignoreCase = true)
+        }
+        if (existing != null && !existing.isArchived) {
+            _customCategoryState.update { it.copy(error = "A category with this name already exists.") }
+            return
+        }
+
+        viewModelScope.launch {
+            _customCategoryState.update { it.copy(isCreating = true, error = null) }
+            try {
+                val categoryId = if (existing != null) {
+                    categoryRepository.archiveCategory(existing.id, archived = false)
+                    existing.id
+                } else {
+                    categoryRepository.addCategory(
+                        Category(
+                            name = trimmed,
+                            icon = if (type == TransactionType.INCOME) "plus" else "tag",
+                            type = type,
+                            isDefault = false,
+                            isArchived = false,
+                        ),
+                    )
+                }
+                _form.update { it.copy(selectedCategoryId = categoryId) }
+                _errors.value = _errors.value.copy(category = null, general = null)
+                _customCategoryState.value = CustomCategoryUiState(showDialog = false)
+            } catch (e: Exception) {
+                val message = e.message?.takeIf { it.isNotBlank() }
+                    ?: "Unable to create category. Please try again."
+                _customCategoryState.update { it.copy(isCreating = false, error = message) }
+            }
+        }
     }
 
     /**

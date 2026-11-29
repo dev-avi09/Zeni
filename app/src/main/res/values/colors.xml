@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="zeni_primary">#668B55</color>
-    <color name="zeni_background">#FAF7EF</color>
-    <color name="zeni_surface">#FFFDF8</color>
-    <color name="zeni_launcher_background">#FAF7EF</color>
-    <color name="zeni_splash_background">#FAF7EF</color>
+    <color name="zeni_primary">#D4F45A</color>
+    <color name="zeni_background">#F3EFE5</color>
+    <color name="zeni_surface">#FBF9F2</color>
+    <color name="zeni_launcher_background">#F3EFE5</color>
+    <color name="zeni_splash_background">#F3EFE5</color>
 </resources>

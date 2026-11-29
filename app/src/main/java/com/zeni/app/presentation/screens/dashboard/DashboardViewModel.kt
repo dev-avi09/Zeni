@@ -5,14 +5,18 @@ import androidx.lifecycle.viewModelScope
 import androidx.compose.ui.graphics.ImageBitmap
 import com.zeni.app.core.util.Formatters
 import com.zeni.app.data.profile.ProfileImageStorage
+import com.zeni.app.domain.model.Budget
 import com.zeni.app.domain.model.Category
 import com.zeni.app.domain.model.ProfileAvatarPreset
 import com.zeni.app.domain.model.Transaction
+import com.zeni.app.domain.repository.BudgetRepository
 import com.zeni.app.domain.repository.CategoryRepository
 import com.zeni.app.domain.repository.TransactionRepository
 import com.zeni.app.domain.repository.UserPreferencesRepository
 import com.zeni.app.domain.usecase.FinancialCalculations
 import com.zeni.app.domain.usecase.FinancialCalculations.CategorySpending
+import com.zeni.app.domain.usecase.SafeToSpend
+import com.zeni.app.domain.usecase.SafeToSpendCalculator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,10 +33,14 @@ data class DashboardUiState(
     val canNavigateNext: Boolean = false,
     val availableBalancePaise: Long = 0L,
     val openingBalancePaise: Long? = null,
+    val monthlyOpeningBalancePaise: Long = 0L,
+    val monthlyClosingBalancePaise: Long = 0L,
+    val isFirstTrackedMonth: Boolean = true,
     val isBalanceBasedOnTransactionsOnly: Boolean = true,
     val monthlyIncomePaise: Long = 0L,
     val monthlyExpensePaise: Long = 0L,
     val netSavingsPaise: Long = 0L,
+    val safeToSpend: SafeToSpend = SafeToSpend.notConfigured(0L),
     val categorySpending: List<CategorySpending> = emptyList(),
     val recentTransactions: List<Transaction> = emptyList(),
     val categories: List<Category> = emptyList(),
@@ -45,6 +53,7 @@ data class DashboardUiState(
 class DashboardViewModel(
     private val transactionRepository: TransactionRepository,
     private val categoryRepository: CategoryRepository,
+    private val budgetRepository: BudgetRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val imageStorage: ProfileImageStorage? = null,
 ) : ViewModel() {
@@ -57,6 +66,7 @@ class DashboardViewModel(
     private data class FinanceData(
         val transactions: List<Transaction>,
         val categories: List<Category>,
+        val budgets: List<Budget>,
         val openingBalancePaise: Long?,
     )
 
@@ -75,12 +85,16 @@ class DashboardViewModel(
             _error.value = "Unable to load categories: ${throwable.message ?: "unknown error"}"
             emit(emptyList())
         },
+        budgetRepository.observeBudgets().catch { throwable ->
+            _error.value = "Unable to load budgets: ${throwable.message ?: "unknown error"}"
+            emit(emptyList())
+        },
         userPreferencesRepository.openingBalancePaise.catch { throwable ->
             _error.value = "Unable to load settings: ${throwable.message ?: "unknown error"}"
             emit(null)
         },
-    ) { transactions, categories, openingBalancePaise ->
-        FinanceData(transactions, categories, openingBalancePaise)
+    ) { transactions, categories, budgets, openingBalancePaise ->
+        FinanceData(transactions, categories, budgets, openingBalancePaise)
     }
 
     private val profileData = combine(
@@ -102,7 +116,21 @@ class DashboardViewModel(
             year = yearMonth.year,
             month = yearMonth.monthValue,
         )
+        val monthlyBalance = FinancialCalculations.monthlyBalance(
+            transactions = data.transactions,
+            initialOpeningBalancePaise = data.openingBalancePaise,
+            year = yearMonth.year,
+            month = yearMonth.monthValue,
+        )
         val balance = FinancialCalculations.availableBalance(data.transactions, data.openingBalancePaise)
+        val safeToSpend = SafeToSpendCalculator.calculate(
+            availablePaise = balance.availablePaise,
+            budgets = data.budgets,
+            categories = data.categories,
+            transactions = data.transactions,
+            month = yearMonth.monthValue,
+            year = yearMonth.year,
+        )
 
         DashboardUiState(
             isLoading = false,
@@ -110,10 +138,14 @@ class DashboardViewModel(
             canNavigateNext = yearMonth < YearMonth.now(),
             availableBalancePaise = balance.availablePaise,
             openingBalancePaise = balance.openingBalancePaise,
+            monthlyOpeningBalancePaise = monthlyBalance.openingBalancePaise,
+            monthlyClosingBalancePaise = monthlyBalance.closingBalancePaise,
+            isFirstTrackedMonth = monthlyBalance.isFirstTrackedMonth,
             isBalanceBasedOnTransactionsOnly = balance.isBasedOnTransactionsOnly,
             monthlyIncomePaise = monthly.incomePaise,
             monthlyExpensePaise = monthly.expensePaise,
             netSavingsPaise = monthly.netSavingsPaise,
+            safeToSpend = safeToSpend,
             categorySpending = FinancialCalculations.categorySpending(
                 transactions = data.transactions,
                 categories = data.categories,

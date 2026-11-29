@@ -22,6 +22,7 @@ object CategoryIcons {
         "repeat" to "🔁",
         "plane" to "✈️",
         "minus" to "➖",
+        "tag" to "🏷️",
     )
 
     fun glyph(key: String): String = glyphs[key] ?: "🔹"

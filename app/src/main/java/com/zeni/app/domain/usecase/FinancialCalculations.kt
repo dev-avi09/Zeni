@@ -39,6 +39,16 @@ object FinancialCalculations {
             get() = openingBalancePaise == null
     }
 
+    data class MonthlyBalance(
+        val yearMonth: YearMonth,
+        val initialOpeningBalancePaise: Long?,
+        val openingBalancePaise: Long,
+        val incomePaise: Long,
+        val expensePaise: Long,
+        val closingBalancePaise: Long,
+        val isFirstTrackedMonth: Boolean,
+    )
+
     data class CategorySpending(
         val categoryId: Long,
         val name: String,
@@ -101,6 +111,56 @@ object FinancialCalculations {
             openingBalancePaise = openingBalancePaise,
             lifetimeIncomePaise = income,
             lifetimeExpensePaise = expense,
+        )
+    }
+
+    /**
+     * Computes the opening and closing balance for a specific month.
+     *
+     * The first tracked month starts from [initialOpeningBalancePaise] (or 0 if unset).
+     * Every subsequent month inherits the previous month's closing balance, which equals
+     * initialOpeningBalancePaise + net of all transactions strictly before [year]/[month].
+     */
+    fun monthlyBalance(
+        transactions: List<Transaction>,
+        initialOpeningBalancePaise: Long?,
+        year: Int,
+        month: Int,
+    ): MonthlyBalance {
+        val range = monthRange(year, month)
+        var priorNet = 0L
+        var income = 0L
+        var expense = 0L
+        var hasPriorTransactions = false
+
+        transactions.forEach { transaction ->
+            val signedAmount = when (transaction.type) {
+                TransactionType.INCOME -> transaction.amount
+                TransactionType.EXPENSE -> -transaction.amount
+            }
+            when {
+                transaction.date < range.startMillis -> {
+                    priorNet += signedAmount
+                    hasPriorTransactions = true
+                }
+                transaction.date < range.endMillisExclusive -> {
+                    when (transaction.type) {
+                        TransactionType.INCOME -> income += transaction.amount
+                        TransactionType.EXPENSE -> expense += transaction.amount
+                    }
+                }
+            }
+        }
+
+        val opening = (initialOpeningBalancePaise ?: 0L) + priorNet
+        return MonthlyBalance(
+            yearMonth = YearMonth.of(year, month),
+            initialOpeningBalancePaise = initialOpeningBalancePaise,
+            openingBalancePaise = opening,
+            incomePaise = income,
+            expensePaise = expense,
+            closingBalancePaise = opening + income - expense,
+            isFirstTrackedMonth = !hasPriorTransactions,
         )
     }
 

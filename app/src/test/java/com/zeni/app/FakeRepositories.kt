@@ -84,7 +84,16 @@ class FakeCategoryRepository : CategoryRepository {
         _categories.value = categories.toList()
     }
 
-    override suspend fun addCategory(category: Category): Long = category.id
+    override suspend fun addCategory(category: Category): Long {
+        val nextId = if (category.id > 0L) {
+            category.id
+        } else {
+            (_categories.value.maxOfOrNull { it.id } ?: 0L) + 1L
+        }
+        val stored = category.copy(id = nextId)
+        _categories.value = _categories.value + stored
+        return nextId
+    }
 
     override suspend fun updateCategory(category: Category) = Unit
 

@@ -36,10 +36,16 @@ class AddTransactionViewModelTest {
         icon = "piggy",
         type = TransactionType.INCOME,
     )
+    private val diningCategory = Category(
+        id = 5L,
+        name = "Food & Dining",
+        icon = "restaurant",
+        type = TransactionType.EXPENSE,
+    )
 
     private fun categories(): FakeCategoryRepository =
         FakeCategoryRepository().apply {
-            seed(incomeCategory, expenseCategory, freelanceCategory, pocketMoneyCategory)
+            seed(incomeCategory, expenseCategory, freelanceCategory, pocketMoneyCategory, diningCategory)
         }
 
     private suspend fun validIncomeForm(viewModel: AddTransactionViewModel) {
@@ -323,5 +329,63 @@ class AddTransactionViewModelTest {
             ordered.map { it.id },
         )
         assertNotNull(IncomeSources.infoFor(pocketMoneyCategory))
+    }
+
+    @Test
+    fun customExpenseCategoryIsCreatedSelectedAndSaved() = runTest {
+        val transactions = FakeTransactionRepository()
+        val categoryRepo = categories()
+        val viewModel = AddTransactionViewModel(transactions, categoryRepo)
+
+        viewModel.openCustomCategoryDialog()
+        viewModel.onCustomCategoryNameChanged("  Pets  ")
+        viewModel.saveCustomCategory()
+
+        val state = viewModel.uiState.first { !it.isLoading }
+        assertFalse(state.showCustomCategoryDialog)
+        val created = state.categories.firstOrNull { it.name == "Pets" }
+        assertNotNull(created)
+        assertEquals(created!!.id, state.selectedCategoryId)
+
+        viewModel.onAmountChanged("450")
+        viewModel.save()
+
+        assertTrue(viewModel.events.first() is AddTransactionEvent.Saved)
+        assertEquals(created.id, transactions.added.single().categoryId)
+    }
+
+    @Test
+    fun customIncomeCategoryIsCreatedAndSelected() = runTest {
+        val transactions = FakeTransactionRepository()
+        val categoryRepo = categories()
+        val viewModel = AddTransactionViewModel(transactions, categoryRepo)
+
+        viewModel.onTypeChanged(TransactionType.INCOME)
+        viewModel.openCustomCategoryDialog()
+        viewModel.onCustomCategoryNameChanged("Dividends")
+        viewModel.saveCustomCategory()
+
+        val state = viewModel.uiState.first { !it.isLoading }
+        val created = state.categories.firstOrNull { it.name == "Dividends" }
+        assertNotNull(created)
+        assertEquals(TransactionType.INCOME, created!!.type)
+        assertEquals(created.id, state.selectedCategoryId)
+    }
+
+    @Test
+    fun duplicateAndBlankCustomCategoryNamesAreRejected() = runTest {
+        val categoryRepo = categories()
+        val viewModel = AddTransactionViewModel(FakeTransactionRepository(), categoryRepo)
+
+        viewModel.openCustomCategoryDialog()
+        viewModel.onCustomCategoryNameChanged("   ")
+        viewModel.saveCustomCategory()
+        assertNotNull(viewModel.uiState.first().customCategoryError)
+
+        viewModel.onCustomCategoryNameChanged("  food & dining ")
+        viewModel.saveCustomCategory()
+        val errorState = viewModel.uiState.first()
+        assertNotNull(errorState.customCategoryError)
+        assertTrue(errorState.showCustomCategoryDialog)
     }
 }

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="zeni_primary">#A8C49A</color>
-    <color name="zeni_background">#171B16</color>
-    <color name="zeni_surface">#22291F</color>
-    <!-- The launcher icon keeps the logo's cream backdrop in both themes. -->
-    <color name="zeni_launcher_background">#FAF7EF</color>
-    <color name="zeni_splash_background">#171B16</color>
+    <color name="zeni_primary">#D4F45A</color>
+    <color name="zeni_background">#101A14</color>
+    <color name="zeni_surface">#1A2A20</color>
+    <!-- The launcher keeps the cream backdrop in both themes. -->
+    <color name="zeni_launcher_background">#F3EFE5</color>
+    <color name="zeni_splash_background">#101A14</color>
 </resources>

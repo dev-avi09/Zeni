@@ -70,6 +70,7 @@ private class ZeniViewModelFactory(
             DashboardViewModel(
                 transactionRepository = transactionRepository,
                 categoryRepository = categoryRepository,
+                budgetRepository = budgetRepository,
                 userPreferencesRepository = userPreferencesRepository,
                 imageStorage = profileImageStorage,
             ) as T
@@ -181,6 +182,13 @@ fun ZeniNavigation(
                     },
                     onOpenProfile = { navController.navigate(Screen.Profile.route) },
                     onOpenSettings = { navController.navigate(Screen.Settings.route) },
+                    onOpenBudgets = {
+                        navController.navigate(Screen.Budgets.route) {
+                            popUpTo(Screen.Home.route) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                 )
             }
 

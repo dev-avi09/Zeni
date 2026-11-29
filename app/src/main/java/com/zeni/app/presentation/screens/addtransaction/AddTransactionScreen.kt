@@ -1,6 +1,8 @@
 package com.zeni.app.presentation.screens.addtransaction
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -22,28 +23,20 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -60,9 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,7 +67,18 @@ import com.zeni.app.core.util.Formatters
 import com.zeni.app.domain.model.Category
 import com.zeni.app.domain.model.PaymentMethod
 import com.zeni.app.domain.model.TransactionType
+import com.zeni.app.presentation.components.Stage3CategoryBadge
+import com.zeni.app.presentation.components.Stage3CategoryChoiceChip
+import com.zeni.app.presentation.components.Stage3ChoiceChip
+import com.zeni.app.presentation.components.Stage3FieldLabel
+import com.zeni.app.presentation.components.Stage3Panel
+import com.zeni.app.presentation.components.Stage3PrimaryButton
+import com.zeni.app.presentation.components.Stage3TextField
+import com.zeni.app.presentation.components.Stage3TileShape
 import com.zeni.app.presentation.components.ZeniTopBar
+import com.zeni.app.presentation.theme.DeepForest
+import com.zeni.app.presentation.theme.Lavender
+import com.zeni.app.presentation.theme.LimeGreen
 import com.zeni.app.presentation.theme.primaryInk
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,10 +93,9 @@ fun AddTransactionScreen(
     val localSnackbarHostState = remember { SnackbarHostState() }
     // A shared host survives popBackStack, so confirmation is not lost to navigation.
     val snackbarHostState = appSnackbarHostState ?: localSnackbarHostState
-    val focusManager = LocalFocusManager.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     var showDatePicker by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var categoryExpanded by remember { mutableStateOf(false) }
     var hasNavigated by rememberSaveable { mutableStateOf(false) }
 
     val savedMessage = stringResource(R.string.transaction_saved)
@@ -127,6 +130,7 @@ fun AddTransactionScreen(
 
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             ZeniTopBar(
                 title = stringResource(
@@ -152,32 +156,22 @@ fun AddTransactionScreen(
             }
         },
         bottomBar = {
-            Button(
+            Stage3PrimaryButton(
+                text = stringResource(
+                    if (state.isSaving) R.string.saving else R.string.save_transaction,
+                ),
                 onClick = viewModel::save,
                 enabled = !state.isLoading && !state.isSaving && !state.isDeleting,
+                loading = state.isSaving,
+                leadingIcon = if (state.isSaving) {
+                    null
+                } else {
+                    { Icon(imageVector = Icons.Filled.Check, contentDescription = null) }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
-                    .heightIn(min = 48.dp),
-            ) {
-                if (state.isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                    )
-                }
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    stringResource(
-                        if (state.isSaving) R.string.saving else R.string.save_transaction,
-                    ),
-                )
-            }
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+            )
         },
     ) { innerPadding ->
         if (state.isLoading) {
@@ -187,7 +181,7 @@ fun AddTransactionScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = LimeGreen)
             }
         } else {
             val selectedCategory = state.categories.firstOrNull { it.id == state.selectedCategoryId }
@@ -197,155 +191,213 @@ fun AddTransactionScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(innerPadding)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
                     .imePadding(),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.transaction_type),
-                    style = MaterialTheme.typography.titleSmall,
+                    text = stringResource(R.string.add_transaction_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TypeFilterChip(
-                        label = stringResource(R.string.income),
-                        selected = state.type == TransactionType.INCOME,
-                        onClick = { viewModel.onTypeChanged(TransactionType.INCOME) },
+
+                Stage3Panel(contentPadding = 18.dp) {
+                    Stage3FieldLabel(stringResource(R.string.transaction_type))
+                    Row(
+                        modifier = Modifier.padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Stage3ChoiceChip(
+                            label = stringResource(R.string.income),
+                            selected = state.type == TransactionType.INCOME,
+                            onClick = { viewModel.onTypeChanged(TransactionType.INCOME) },
+                        )
+                        Stage3ChoiceChip(
+                            label = stringResource(R.string.expense),
+                            selected = state.type == TransactionType.EXPENSE,
+                            onClick = { viewModel.onTypeChanged(TransactionType.EXPENSE) },
+                        )
+                    }
+                    state.errors.type?.let { FieldError(it, modifier = Modifier.padding(top = 8.dp)) }
+                    state.errors.general?.let { FieldError(it, modifier = Modifier.padding(top = 8.dp)) }
+
+                    Stage3FieldLabel(
+                        text = stringResource(R.string.amount_label),
+                        modifier = Modifier.padding(top = 20.dp),
                     )
-                    TypeFilterChip(
-                        label = stringResource(R.string.expense),
-                        selected = state.type == TransactionType.EXPENSE,
-                        onClick = { viewModel.onTypeChanged(TransactionType.EXPENSE) },
+                    Stage3TextField(
+                        value = state.amountInput,
+                        onValueChange = viewModel::onAmountChanged,
+                        modifier = Modifier.padding(top = 8.dp),
+                        textStyle = MaterialTheme.typography.displaySmall,
+                        singleLine = true,
+                        prefix = {
+                            Text(
+                                text = "\u20B9",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.primaryInk,
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        isError = state.errors.amount != null,
+                        supportingText = state.errors.amount?.let { error ->
+                            { FieldError(error) }
+                        },
                     )
                 }
-                state.errors.type?.let { FieldError(it) }
-                state.errors.general?.let { FieldError(it) }
 
-                OutlinedTextField(
-                    value = state.amountInput,
-                    onValueChange = viewModel::onAmountChanged,
-                    label = { Text(stringResource(R.string.amount_label)) },
-                    prefix = { Text("\u20B9") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    isError = state.errors.amount != null,
-                    supportingText = state.errors.amount?.let { error -> { FieldError(error) } },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                if (state.type == TransactionType.INCOME) {
-                    IncomeSourcePicker(
-                        categories = IncomeSources.ordered(state.categories),
-                        selectedCategoryId = state.selectedCategoryId,
-                        onSelect = viewModel::onCategorySelected,
-                        error = state.errors.category,
-                    )
-                } else {
-                    ExposedDropdownMenuBox(
-                        expanded = categoryExpanded,
-                        onExpandedChange = { categoryExpanded = it },
-                    ) {
-                        OutlinedTextField(
-                            value = selectedCategory?.name.orEmpty(),
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text(stringResource(R.string.category_label)) },
-                            placeholder = { Text(stringResource(R.string.select_category)) },
-                            trailingIcon = {
-                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded)
-                            },
-                            isError = state.errors.category != null,
-                            supportingText = state.errors.category?.let { error -> { FieldError(error) } },
-                            modifier = Modifier
-                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                                .fillMaxWidth(),
+                Stage3Panel(contentPadding = 18.dp) {
+                    if (state.type == TransactionType.INCOME) {
+                        Stage3FieldLabel(stringResource(R.string.where_money_from))
+                        IncomeSourcePicker(
+                            categories = IncomeSources.ordered(state.categories),
+                            selectedCategoryId = state.selectedCategoryId,
+                            onSelect = viewModel::onCategorySelected,
+                            onAddCustomCategory = viewModel::openCustomCategoryDialog,
+                            error = state.errors.category,
+                            modifier = Modifier.padding(top = 10.dp),
                         )
-                        ExposedDropdownMenu(
-                            expanded = categoryExpanded,
-                            onDismissRequest = { categoryExpanded = false },
+                    } else {
+                        Stage3FieldLabel(stringResource(R.string.category_label))
+                        LazyRow(
+                            modifier = Modifier.padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (state.categories.isEmpty()) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.no_categories_available)) },
-                                    onClick = { categoryExpanded = false },
-                                    enabled = false,
+                            items(state.categories, key = { it.id }) { category ->
+                                Stage3CategoryChoiceChip(
+                                    label = category.name,
+                                    icon = category.icon,
+                                    type = TransactionType.EXPENSE,
+                                    selected = state.selectedCategoryId == category.id,
+                                    onClick = { viewModel.onCategorySelected(category.id) },
                                 )
                             }
-                            state.categories.forEach { category ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = "${CategoryIcons.glyph(category.icon)}  ${category.name}",
-                                        )
-                                    },
-                                    onClick = {
-                                        viewModel.onCategorySelected(category.id)
-                                        categoryExpanded = false
-                                    },
+                            item(key = "add_custom_category") {
+                                Stage3ChoiceChip(
+                                    label = stringResource(R.string.add_custom_category),
+                                    selected = false,
+                                    onClick = viewModel::openCustomCategoryDialog,
                                 )
                             }
+                        }
+                        if (state.categories.isNotEmpty()) {
+                            val selectedLabel = selectedCategory?.name
+                                ?: stringResource(R.string.select_category)
+                            Text(
+                                text = stringResource(R.string.selected_category, selectedLabel),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 10.dp),
+                            )
+                        }
+                        state.errors.category?.let {
+                            FieldError(it, modifier = Modifier.padding(top = 8.dp))
                         }
                     }
                 }
 
-                Text(
-                    text = stringResource(R.string.payment_method),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(PaymentMethod.entries) { method ->
-                        FilterChip(
-                            selected = state.paymentMethod == method,
-                            onClick = { viewModel.onPaymentMethodChanged(method) },
-                            label = { Text(method.label) },
-                            modifier = Modifier.height(48.dp),
-                            leadingIcon = if (state.paymentMethod == method) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Filled.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                }
-                            } else {
-                                null
+                Stage3Panel(contentPadding = 18.dp) {
+                    Stage3FieldLabel(stringResource(R.string.payment_method))
+                    LazyRow(
+                        modifier = Modifier.padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(PaymentMethod.entries) { method ->
+                            Stage3ChoiceChip(
+                                label = method.label,
+                                selected = state.paymentMethod == method,
+                                onClick = { viewModel.onPaymentMethodChanged(method) },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                leadingIcon = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(paymentContainer(method)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = paymentGlyph(method),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = DeepForest,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+
+                    val formattedDate = Formatters.formatDate(state.dateMillis)
+                    val dateDescription = stringResource(R.string.date_label, formattedDate)
+                    Stage3FieldLabel(
+                        text = stringResource(R.string.date_title),
+                        modifier = Modifier.padding(top = 20.dp),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .clip(Stage3TileShape)
+                            .border(
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                Stage3TileShape,
+                            )
+                            .background(MaterialTheme.colorScheme.surface)
+                            .clickable { showDatePicker = true }
+                            .heightIn(min = 64.dp)
+                            .padding(horizontal = 16.dp)
+                            .semantics {
+                                contentDescription = dateDescription
                             },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Lavender),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.DateRange,
+                                contentDescription = null,
+                                tint = DeepForest,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Text(
+                            text = formattedDate,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
-                }
 
-                OutlinedButton(
-                    onClick = { showDatePicker = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.DateRange,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                    Stage3FieldLabel(
+                        text = stringResource(R.string.description_label),
+                        modifier = Modifier.padding(top = 20.dp),
                     )
-                    Text(
-                        text = stringResource(
-                            R.string.date_label,
-                            Formatters.formatDate(state.dateMillis),
-                        ),
-                        modifier = Modifier.padding(start = 8.dp),
+                    Stage3TextField(
+                        value = state.description,
+                        onValueChange = viewModel::onDescriptionChanged,
+                        modifier = Modifier.padding(top = 8.dp),
+                        singleLine = false,
+                        minLines = 3,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     )
                 }
-
-                OutlinedTextField(
-                    value = state.description,
-                    onValueChange = viewModel::onDescriptionChanged,
-                    label = { Text(stringResource(R.string.description_label)) },
-                    minLines = 3,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
     }
@@ -363,6 +415,9 @@ fun AddTransactionScreen(
                         showDatePicker = false
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primaryInk,
+                    ),
                 ) {
                     Text(stringResource(R.string.ok))
                 }
@@ -371,6 +426,9 @@ fun AddTransactionScreen(
                 TextButton(
                     onClick = { showDatePicker = false },
                     modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primaryInk,
+                    ),
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -380,10 +438,76 @@ fun AddTransactionScreen(
         }
     }
 
+    if (state.showCustomCategoryDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!state.isCreatingCategory) viewModel.dismissCustomCategoryDialog()
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            title = {
+                Text(
+                    text = stringResource(R.string.custom_category_dialog_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Stage3FieldLabel(stringResource(R.string.custom_category_name_label))
+                    Stage3TextField(
+                        value = state.customCategoryName,
+                        onValueChange = viewModel::onCustomCategoryNameChanged,
+                        placeholder = stringResource(R.string.custom_category_name_hint),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = { viewModel.saveCustomCategory() },
+                        ),
+                        isError = state.customCategoryError != null,
+                        supportingText = state.customCategoryError?.let { error ->
+                            { FieldError(error) }
+                        },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = viewModel::saveCustomCategory,
+                    enabled = !state.isCreatingCategory,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primaryInk,
+                    ),
+                ) {
+                    Text(stringResource(R.string.custom_category_add))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::dismissCustomCategoryDialog,
+                    enabled = !state.isCreatingCategory,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primaryInk,
+                    ),
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text(stringResource(R.string.delete_dialog_title)) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            title = {
+                Text(
+                    text = stringResource(R.string.delete_dialog_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+            },
             text = { Text(stringResource(R.string.delete_dialog_message)) },
             confirmButton = {
                 TextButton(
@@ -392,6 +516,9 @@ fun AddTransactionScreen(
                         viewModel.delete()
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
                 ) {
                     Text(stringResource(R.string.delete))
                 }
@@ -400,6 +527,9 @@ fun AddTransactionScreen(
                 TextButton(
                     onClick = { showDeleteDialog = false },
                     modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primaryInk,
+                    ),
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -409,132 +539,133 @@ fun AddTransactionScreen(
 }
 
 @Composable
-private fun TypeFilterChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        modifier = Modifier.height(48.dp),
-        leadingIcon = if (selected) {
-            {
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        } else {
-            null
-        },
-    )
-}
-
-@Composable
 private fun IncomeSourcePicker(
     categories: List<Category>,
     selectedCategoryId: Long?,
     onSelect: (Long) -> Unit,
+    onAddCustomCategory: () -> Unit,
     error: String?,
+    modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.where_money_from),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        if (categories.isEmpty()) {
-            Text(
-                text = stringResource(R.string.no_categories_available),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            ) {
-                Column(modifier = Modifier.padding(8.dp)) {
-                    categories.forEachIndexed { index, category ->
-                        val info = IncomeSources.infoFor(category)
-                        val label = info?.labelRes?.let { stringResource(it) } ?: category.name
-                        val description = info?.descriptionRes?.let { stringResource(it) }
-                            ?: stringResource(R.string.income_source_other_description)
-                        val selected = selectedCategoryId == category.id
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (categories.isNotEmpty()) {
+            categories.forEachIndexed { index, category ->
+                val info = IncomeSources.infoFor(category)
+                val label = info?.labelRes?.let { stringResource(it) } ?: category.name
+                val description = info?.descriptionRes?.let { stringResource(it) }
+                    ?: stringResource(R.string.custom_category_income_description)
+                val selected = selectedCategoryId == category.id
+                val contentColor = if (selected) DeepForest else MaterialTheme.colorScheme.onSurface
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (selected) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        Color.Transparent
-                                    },
-                                )
-                                .clickable { onSelect(category.id) }
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = CategoryIcons.glyph(info?.icon ?: category.icon),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                            }
-                            Spacer(modifier = Modifier.size(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                )
-                                Text(
-                                    text = description,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            if (selected) {
-                                Spacer(modifier = Modifier.size(8.dp))
-                                Icon(
-                                    imageVector = Icons.Filled.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primaryInk,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        if (index < categories.lastIndex) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                            )
-                        }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) LimeGreen else MaterialTheme.colorScheme.surface)
+                        .clickable { onSelect(category.id) }
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Stage3CategoryBadge(
+                        icon = info?.icon ?: category.icon,
+                        name = label,
+                        type = TransactionType.INCOME,
+                        size = 40.dp,
+                    )
+                    Spacer(modifier = Modifier.size(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = contentColor,
+                        )
+                        Text(
+                            text = description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (selected) {
+                                DeepForest
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                    if (selected) {
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = DeepForest,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 }
+                if (index < categories.lastIndex) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
             }
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
         }
-        error?.let { FieldError(it) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .clickable(onClick = onAddCustomCategory)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Stage3CategoryBadge(
+                icon = "plus",
+                name = stringResource(R.string.add_custom_category),
+                type = TransactionType.INCOME,
+                size = 40.dp,
+            )
+            Spacer(modifier = Modifier.size(12.dp))
+            Text(
+                text = stringResource(R.string.add_custom_category),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primaryInk,
+            )
+        }
+        error?.let { FieldError(it, modifier = Modifier.padding(top = 4.dp)) }
     }
 }
 
 @Composable
-private fun FieldError(message: String) {
+private fun paymentContainer(method: PaymentMethod): androidx.compose.ui.graphics.Color =
+    when (method) {
+        PaymentMethod.CASH -> LimeGreen
+        PaymentMethod.UPI -> Lavender
+        PaymentMethod.CARD -> androidx.compose.ui.graphics.Color(0xFFDCE6F2)
+        PaymentMethod.BANK_TRANSFER -> androidx.compose.ui.graphics.Color(0xFFF1D9CF)
+        PaymentMethod.OTHER -> androidx.compose.ui.graphics.Color(0xFFEFE1B8)
+    }
+
+private fun paymentGlyph(method: PaymentMethod): String = when (method) {
+    PaymentMethod.CASH -> "\u20B9"
+    PaymentMethod.UPI -> "U"
+    PaymentMethod.CARD -> "▣"
+    PaymentMethod.BANK_TRANSFER -> "→"
+    PaymentMethod.OTHER -> "•"
+}
+
+@Composable
+private fun FieldError(
+    message: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = message,
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall,
+        modifier = modifier,
     )
 }

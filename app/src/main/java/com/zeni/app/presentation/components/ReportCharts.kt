@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -30,21 +31,38 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zeni.app.core.util.Formatters
+import com.zeni.app.presentation.theme.DeepForest
+import com.zeni.app.presentation.theme.Lavender
+import com.zeni.app.presentation.theme.LimeGreen
 import com.zeni.app.presentation.theme.expense
 import java.math.BigInteger
 import kotlin.math.abs
 import kotlin.math.min
 
-/** Material-theme palette shared by report charts, so light and dark themes both work. */
+/** Zeni's brand palette shared by charts, tuned to stay legible in both themes. */
 @Composable
-fun reportChartColors(): List<Color> = listOf(
-    MaterialTheme.colorScheme.primary,
-    MaterialTheme.colorScheme.onSurface,
-    MaterialTheme.colorScheme.expense,
-    MaterialTheme.colorScheme.tertiary,
-    MaterialTheme.colorScheme.secondary,
-    MaterialTheme.colorScheme.primaryContainer,
-)
+fun reportChartColors(): List<Color> {
+    val isDark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
+    return if (isDark) {
+        listOf(
+            LimeGreen,
+            Lavender,
+            Color(0xFF8FB79A),
+            Color(0xFFEBA994),
+            Color(0xFFD8CFBC),
+            Color(0xFFB6A2E8),
+        )
+    } else {
+        listOf(
+            DeepForest,
+            Lavender,
+            LimeGreen,
+            Color(0xFFC7A15A),
+            Color(0xFFA34A3B),
+            Color(0xFF8FA79A),
+        )
+    }
+}
 
 data class ReportBarEntry(
     val label: String,

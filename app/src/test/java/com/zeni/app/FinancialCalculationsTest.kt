@@ -217,6 +217,45 @@ class FinancialCalculationsTest {
     }
 
     @Test
+    fun monthlyBalanceCarriesForwardAndIgnoresTransactionsOutsideSelectedMonth() {
+        val opening = 50_000L
+        val transactions = listOf(
+            tx(1L, 100_000L, TransactionType.INCOME, millis(2024, 9, 5)),
+            tx(2L, 30_000L, TransactionType.EXPENSE, millis(2024, 9, 15)),
+            tx(3L, 20_000L, TransactionType.EXPENSE, millis(2024, 11, 10)),
+            tx(4L, 1_000_000L, TransactionType.INCOME, millis(2024, 12, 1)),
+        )
+
+        val september = FinancialCalculations.monthlyBalance(transactions, opening, 2024, 9)
+        assertEquals(50_000L, september.openingBalancePaise)
+        assertEquals(100_000L, september.incomePaise)
+        assertEquals(30_000L, september.expensePaise)
+        assertEquals(120_000L, september.closingBalancePaise)
+        assertTrue(september.isFirstTrackedMonth)
+
+        val october = FinancialCalculations.monthlyBalance(transactions, opening, 2024, 10)
+        assertEquals(120_000L, october.openingBalancePaise)
+        assertEquals(0L, october.incomePaise)
+        assertEquals(0L, october.expensePaise)
+        assertEquals(120_000L, october.closingBalancePaise)
+        assertFalse(october.isFirstTrackedMonth)
+
+        val november = FinancialCalculations.monthlyBalance(transactions, opening, 2024, 11)
+        assertEquals(120_000L, november.openingBalancePaise)
+        assertEquals(0L, november.incomePaise) // December income is in the future
+        assertEquals(20_000L, november.expensePaise)
+        assertEquals(100_000L, november.closingBalancePaise)
+
+        val december = FinancialCalculations.monthlyBalance(transactions, opening, 2024, 12)
+        assertEquals(100_000L, december.openingBalancePaise)
+        assertEquals(1_000_000L, december.incomePaise)
+
+        val revisedOpening = FinancialCalculations.monthlyBalance(transactions, 80_000L, 2024, 11)
+        assertEquals(150_000L, revisedOpening.openingBalancePaise)
+        assertEquals(130_000L, revisedOpening.closingBalancePaise)
+    }
+
+    @Test
     fun emptyTransactionHistoryProducesZeroesAndEmptyLists() {
         val empty = emptyList<Transaction>()
 
